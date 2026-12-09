@@ -26,7 +26,10 @@ library(corrplot)
 library(scales) 
 library(boot)
 library(pwr)
-setwd("~/GDrive/Pesquisa/2025/0002 - Especialização Aline/0011 - Paper 03/Code and data")
+library(solaR)
+library(parallel)
+library(metR)
+setwd("~/Downloads/04 - Revision 2/Code and data")
 ```
 
 
@@ -37,46 +40,46 @@ setwd("~/GDrive/Pesquisa/2025/0002 - Especialização Aline/0011 - Paper 03/Code
 # than other data
 
 # we process and save for local use
-# map_BR <- st_read("maps/BC250/cities_areas/lml_municipio_a.shp")
+# map_BR = st_read("maps/BC250/cities_areas/lml_municipio_a.shp")
 # map_RO = map_BR[str_starts(map_BR$geocodigo, "11"),]
 # saveRDS(map_RO, "maps/map_RO_2023.rds")
-map_RO <- readRDS("maps/map_RO_2023.rds")
+map_RO = readRDS("maps/map_RO_2023.rds")
 borders_RO = st_union(map_RO)
 
 # cities_BR = st_read("maps/BC250/cities_points/lml_cidade_p.shp")
 # cities_BR = st_transform(cities_BR, st_crs(map_RO)) 
 # cities_RO = cities_BR[str_starts(cities_BR$geocodigo, "11"),]
 # saveRDS(cities_RO, "maps/cities_RO_2023.rds")
-cities_RO <- readRDS("maps/cities_RO_2023.rds")
+cities_RO = readRDS("maps/cities_RO_2023.rds")
 
 # loading diffuse data
-# Brazil_diffuse_data <- st_read("BSEA/DIFFUSE/diffuse_means.shp")
-# Brazil_diffuse_data <- st_transform(Brazil_diffuse_data, st_crs(map_RO)) # Adjusting CRS if needed
-# RO_diffuse_data <- st_intersection(Brazil_diffuse_data, borders_RO)
+# Brazil_diffuse_data = st_read("BSEA/DIFFUSE/diffuse_means.shp")
+# Brazil_diffuse_data = st_transform(Brazil_diffuse_data, st_crs(map_RO)) # Adjusting CRS if needed
+# RO_diffuse_data = st_intersection(Brazil_diffuse_data, borders_RO)
 # saveRDS(RO_diffuse_data, "maps/diffuse_RO.rds")
-RO_diffuse_data <- readRDS("maps/diffuse_RO.rds")
+RO_diffuse_data = readRDS("maps/diffuse_RO.rds")
 
 # loading direct normal data
-# Brazil_direct_normal_data <- st_read("BSEA/DIRECT_NORMAL/direct_normal_means.shp")
-# Brazil_direct_normal_data <- st_transform(Brazil_direct_normal_data, st_crs(map_RO)) # Adjusting CRS if needed
-# RO_direct_normal_data <- st_intersection(Brazil_direct_normal_data, borders_RO)
+# Brazil_direct_normal_data = st_read("BSEA/DIRECT_NORMAL/direct_normal_means.shp")
+# Brazil_direct_normal_data = st_transform(Brazil_direct_normal_data, st_crs(map_RO)) # Adjusting CRS if needed
+# RO_direct_normal_data = st_intersection(Brazil_direct_normal_data, borders_RO)
 # saveRDS(RO_direct_normal_data, "maps/direct_normal_RO.rds")
-RO_direct_normal_data <- readRDS("maps/direct_normal_RO.rds")
+RO_direct_normal_data = readRDS("maps/direct_normal_RO.rds")
 
 # loading global horizontal data
-# Brazil_global_horizontal_data <- st_read("BSEA/GLOBAL_HORIZONTAL/global_horizontal_means.shp")
-# Brazil_global_horizontal_data <- st_transform(Brazil_global_horizontal_data, st_crs(map_RO)) # Adjusting CRS if needed
-# RO_global_horizontal_data <- st_intersection(Brazil_global_horizontal_data, borders_RO)
+# Brazil_global_horizontal_data = st_read("BSEA/GLOBAL_HORIZONTAL/global_horizontal_means.shp")
+# Brazil_global_horizontal_data = st_transform(Brazil_global_horizontal_data, st_crs(map_RO)) # Adjusting CRS if needed
+# RO_global_horizontal_data = st_intersection(Brazil_global_horizontal_data, borders_RO)
 # saveRDS(RO_global_horizontal_data, "maps/global_horizontal_RO.rds")
-RO_global_horizontal_data <- readRDS("maps/global_horizontal_RO.rds")
+RO_global_horizontal_data = readRDS("maps/global_horizontal_RO.rds")
 
 
 # loading tilted latitude data
-# Brazil_tilted_latitude_data <- st_read("BSEA/TILTED_LATITUDE/tilted_latitude_means.shp")
-# Brazil_tilted_latitude_data <- st_transform(Brazil_tilted_latitude_data, st_crs(map_RO)) # Adjustin CRS if needed
-# RO_tilted_latitude_data <- st_intersection(Brazil_tilted_latitude_data, borders_RO)
+# Brazil_tilted_latitude_data = st_read("BSEA/TILTED_LATITUDE/tilted_latitude_means.shp")
+# Brazil_tilted_latitude_data = st_transform(Brazil_tilted_latitude_data, st_crs(map_RO)) # Adjustin CRS if needed
+# RO_tilted_latitude_data = st_intersection(Brazil_tilted_latitude_data, borders_RO)
 # saveRDS(RO_tilted_latitude_data, "maps/tilted_latitude_RO.rds")
-RO_tilted_latitude_data <- readRDS("maps/tilted_latitude_RO.rds")
+RO_tilted_latitude_data = readRDS("maps/tilted_latitude_RO.rds")
 
 plot_map_RO = function(sf_file_to_plot, sf_data_to_plot = "ANNUAL", name_to_save = "",
                        continuous = FALSE, n.contours = FALSE, map_legend_title = "") {
@@ -90,28 +93,28 @@ plot_map_RO = function(sf_file_to_plot, sf_data_to_plot = "ANNUAL", name_to_save
   }
   
   if (continuous == TRUE | n.contours != FALSE){
-    bbox_map <- st_bbox(map_RO) 
-    grid <- st_as_stars(bbox_map, nx = 800, ny = 800, crs = st_crs(map_RO))
-    rasterized_data <- stars::st_rasterize(sf_file_to_plot[sf_data_to_plot], template = grid)
-    raster_clipped <- rasterized_data[borders_RO]
-    df_rasterized <- as.data.frame(raster_clipped)
-    names(df_rasterized) <- c("x", "y", "z")
-    df_rasterized <- filter(df_rasterized, !is.na(z))
+    bbox_map = st_bbox(map_RO) 
+    grid = st_as_stars(bbox_map, nx = 800, ny = 800, crs = st_crs(map_RO))
+    rasterized_data = st_rasterize(sf_file_to_plot[sf_data_to_plot], template = grid)
+    raster_clipped = rasterized_data[borders_RO]
+    df_rasterized = as.data.frame(raster_clipped)
+    names(df_rasterized) = c("x", "y", "z")
+    df_rasterized = filter(df_rasterized, !is.na(z))
   }
   
-  plot_map_data_RO <- ggplot()
+  plot_map_data_RO = ggplot()
   
   if (continuous) {
-    plot_map_data_RO <- plot_map_data_RO +
+    plot_map_data_RO = plot_map_data_RO +
       geom_raster(data = df_rasterized, aes(x = x, y = y, fill = z),
                   interpolate = TRUE)
   } else {
-    plot_map_data_RO <- plot_map_data_RO +
+    plot_map_data_RO = plot_map_data_RO +
       geom_sf(data = sf_file_to_plot,
               aes(fill = .data[[sf_data_to_plot]]), 
               color = NA)
   }
-  plot_map_data_RO <- plot_map_data_RO +
+  plot_map_data_RO = plot_map_data_RO +
     scale_fill_viridis_c(
       option = "plasma",
       name = map_legend_title,
@@ -119,7 +122,7 @@ plot_map_RO = function(sf_file_to_plot, sf_data_to_plot = "ANNUAL", name_to_save
       breaks = pretty(sf_file_to_plot[[sf_data_to_plot]], n = 5))
   
   if (n.contours != FALSE) {
-    plot_map_data_RO <- plot_map_data_RO +
+    plot_map_data_RO = plot_map_data_RO +
       geom_contour(data = df_rasterized,
                    aes(x = x, y = y, z = z),
                    bins = n.contours,
@@ -127,7 +130,7 @@ plot_map_RO = function(sf_file_to_plot, sf_data_to_plot = "ANNUAL", name_to_save
                    linewidth = 0.1)
   }
   
-  plot_map_data_RO <- plot_map_data_RO +
+  plot_map_data_RO = plot_map_data_RO +
     geom_sf(data = map_RO, 
             fill = NA, 
             color = "black", 
@@ -189,20 +192,20 @@ plot_map_RO(RO_global_horizontal_data, sf_data_to_plot = "hours_peak_sun",
 
 ############## Now we write a function that returns irradiation given coordiantes
 solar_irradiation_by_coordinates = function(data_coords, shp_data, variable_name = "ANNUAL") {
-  input_points_sf <- st_as_sf(
+  input_points_sf = st_as_sf(
     data_coords,
     coords = c("longitude", "latitude"),
     crs = 4326
   )
-  input_points_transformed <- st_transform(input_points_sf, st_crs(shp_data))
+  input_points_transformed = st_transform(input_points_sf, st_crs(shp_data))
   
-  join_result <- st_join(input_points_transformed, shp_data, join = st_nearest_feature)
+  join_result = st_join(input_points_transformed, shp_data, join = st_nearest_feature)
   
   return(st_drop_geometry(join_result)[[variable_name]])
 }
 
 ############# Now a function that returns coordinates given city name
-get_official_coordinates <- function(code_muni) {
+get_official_coordinates = function(code_muni) {
   city_target = cities_RO[cities_RO$geocodigo == code_muni,]
   
   if (nrow(city_target) == 0 || is.na(city_target$nome[1])) {
@@ -222,7 +225,7 @@ data_raw = read_excel("data.xlsx")
 
 # Now, lets include irradiation data
 # first, lets give the city its number
-data_raw <- data_raw %>%
+data_raw = data_raw %>%
   left_join(st_drop_geometry(map_RO) %>% 
               dplyr::select(nome, geocodigo), 
             by = c("CITY_IBGE" = "nome"))
@@ -231,7 +234,7 @@ data_raw <- data_raw %>%
 coords_all_list = sapply(data_raw$geocodigo, get_official_coordinates, simplify = FALSE)
 coords_df = bind_rows(coords_all_list)
 
-data_raw <- data_raw %>%
+data_raw = data_raw %>%
   mutate(
     latitude = coords_df$latitude,
     longitude = coords_df$longitude
@@ -239,7 +242,7 @@ data_raw <- data_raw %>%
   filter(!is.na(latitude) & !is.na(longitude))
 
 # preparing the dataframe
-coords_to_process <- data_raw %>%
+coords_to_process = data_raw %>%
   dplyr::select(latitude, longitude)
 
 data_raw$diffuse = solar_irradiation_by_coordinates(coords_to_process, RO_diffuse_data)
@@ -287,6 +290,8 @@ Q1_PR_GHI = quantile(data_raw$PR_GHI, 0.25)
 Q3_PR_GHI = quantile(data_raw$PR_GHI, 0.75)
 low_value_PR_GHI = Q1_PR_GHI - 1.5*iqr_value_PR_GHI
 high_value_PR_GHI = Q3_PR_GHI + 1.5*iqr_value_PR_GHI
+
+write_csv(data_raw, "data_raw_complete.csv")
 
 data_raw$outliers = data_raw$PR_GHI > high_value_PR_GHI | data_raw$PR_GHI <low_value_PR_GHI
 
@@ -338,7 +343,7 @@ dev.off()
 
 ```{r}
 # plotting map with data count
-city_counts_combined <- data_raw %>%
+city_counts_combined = data_raw %>%
   group_by(geocodigo) %>%
   summarise(Samples = n(), .groups = 'drop') %>%
   left_join(
@@ -350,14 +355,14 @@ city_counts_combined <- data_raw %>%
   mutate(Samples_clean = replace_na(Samples_clean, 0))
 
 # adding to map_RO the number of city count
-map_city_count_RO <- map_RO %>%
+map_city_count_RO = map_RO %>%
   left_join(city_counts_combined, by = "geocodigo") %>%
   mutate(
     Samples = replace_na(Samples, 0),
     Samples_clean = replace_na(Samples_clean, 0)
   )
 
-cities_RO <- cities_RO %>%
+cities_RO = cities_RO %>%
   left_join(city_counts_combined, by = "geocodigo") %>%
   mutate(
     Samples = replace_na(Samples, 0),
@@ -379,11 +384,11 @@ plot_map_RO_samples = function(total_samples = TRUE, name_to_save = "") {
   }
   
   # lets order the data by largest
-  cities_RO_ordered <- cities_RO %>% filter(!!column_to_plot > 0)
-  cities_RO_ordered <- cities_RO_ordered %>% arrange(desc(!!column_to_plot))
+  cities_RO_ordered = cities_RO %>% filter(!!column_to_plot > 0)
+  cities_RO_ordered = cities_RO_ordered %>% arrange(desc(!!column_to_plot))
   
   # plotting
-  plot_map_RO_samples <- ggplot() +
+  plot_map_RO_samples = ggplot() +
     geom_sf(data = map_city_count_RO, aes(fill = !!column_to_plot), 
             color = "gray10", linewidth = 0.1) +
     
@@ -450,8 +455,8 @@ suppressWarnings(plot_map_RO_samples(FALSE, "map_RO_samples_clean"))
 ```{r}
 # now, we will plot a map with unit conservations, urban areas and others
 # we download and save for local use
-# urban_area_BR <- st_read("maps/BC250/urban_areas/lml_area_densamente_edificada_a.shp")
-# urban_area_BR <- st_transform(urban_area_BR, st_crs(map_RO))
+# urban_area_BR = st_read("maps/BC250/urban_areas/lml_area_densamente_edificada_a.shp")
+# urban_area_BR = st_transform(urban_area_BR, st_crs(map_RO))
 # urban_area_BR = st_make_valid(urban_area_BR) # fixing errors with geometry
 # urban_area_RO = st_intersection(urban_area_BR, borders_RO)
 # saveRDS(urban_area_RO, "maps/urban_area_RO.rds")
@@ -464,13 +469,13 @@ urban_area_RO = readRDS("maps/urban_area_RO.rds")
 conservation_unit_RO = readRDS("maps/conservation_unit_RO.rds")
 
 # indigenous lands from FUNAI. We crop to RO state borders
-indigenous_lands_RO <- st_read("maps/indigenous_lands_RO/tis_poligonaisPolygon.shp")
-indigenous_lands_RO <- st_transform(indigenous_lands_RO, st_crs(map_RO)) 
+indigenous_lands_RO = st_read("maps/indigenous_lands_RO/tis_poligonaisPolygon.shp")
+indigenous_lands_RO = st_transform(indigenous_lands_RO, st_crs(map_RO)) 
 indigenous_lands_RO = st_make_valid(indigenous_lands_RO)
-indigenous_lands_RO <- st_intersection(indigenous_lands_RO, borders_RO)
+indigenous_lands_RO = st_intersection(indigenous_lands_RO, borders_RO)
 
 png(filename = "plots/map_RO_UC_and_others.png", width = 548, height = 555, units = "px")
-map_layers_plot <- ggplot() +
+map_layers_plot = ggplot() +
   geom_sf(data = map_RO, fill = "gray95", color = "gray20", linewidth = 0.1) +
   
   geom_sf(data = conservation_unit_RO, aes(fill = "Conservation unit"), color = NA, alpha = 0.7) +
@@ -608,12 +613,12 @@ plot_boxplots_Yf_PRGHI_CUF = function(data_to_be_plot, column_to_plot,
                    paste0("plots/CUF_", column_to_plot,".png"))
   
   # first, we sort the data and filter to at most 10
-  data_names_top10 <- data_to_be_plot %>%
+  data_names_top10 = data_to_be_plot %>%
     count(!!sym(column_to_plot), sort = TRUE) %>%
     slice_head(n = 10) %>%
     pull(!!sym(column_to_plot))
   
-  data_to_be_plot_top10 <- data_to_be_plot %>%
+  data_to_be_plot_top10 = data_to_be_plot %>%
     filter(!!sym(column_to_plot) %in% data_names_top10) %>%
     mutate({{ column_to_plot }} := factor(!!sym(column_to_plot), levels = data_names_top10))
   
@@ -960,18 +965,18 @@ dev.off()
 # calculating the complement of the CDF (survival function)
 PR_GHI_quantiles = seq(40, 105, by = 0.01)
 
-PR_GHI_pdf_percentage_above <- sapply(PR_GHI_quantiles, function(q) {
-  index_above <- which(PR_GHI_pdf$x >= q)
+PR_GHI_pdf_percentage_above = sapply(PR_GHI_quantiles, function(q) {
+  index_above = which(PR_GHI_pdf$x >= q)
   if (length(index_above) > 1) {
-    x_above <- PR_GHI_pdf$x[index_above]
-    y_above <- PR_GHI_pdf$y[index_above]
+    x_above = PR_GHI_pdf$x[index_above]
+    y_above = PR_GHI_pdf$y[index_above]
     return(sum(diff(x_above) * (y_above[-1] + y_above[-length(y_above)]) / 2))
   } else {
     return(0) # Se nenhum valor na densidade está acima do quantil
   }
 })*100
 
-PR_GHI_table_percentage <- data.frame(
+PR_GHI_table_percentage = data.frame(
   PR_GHI = PR_GHI_quantiles,
   PR_GHI_pdf_percentage_above = PR_GHI_pdf_percentage_above
 )
@@ -1013,7 +1018,7 @@ PR_GUI_boot_all_mean = mean(PR_GUI_boot_all$t[,1])
 PR_GUI_boot_all_mean_95_CI = boot.ci(PR_GUI_boot_all, type = "bca")
 PR_GUI_boot_all_mean_lower_95_CI = PR_GUI_boot_all_mean_95_CI$bca[4]
 PR_GUI_boot_all_mean_upper_95_CI = PR_GUI_boot_all_mean_95_CI$bca[5]
-PR_GUI_boot_all_percentile_and_quantiles <- sapply(2:12, function(j) {
+PR_GUI_boot_all_percentile_and_quantiles = sapply(2:12, function(j) {
   mean(PR_GUI_boot_all$t[, j])
 })
 
@@ -1112,35 +1117,35 @@ saveRDS(RO_global_horizontal_data, "maps/RO_global_horizontal_data_Yf_PR_GHI.rds
 ########################### Tmax
 # Tmax_BR = stack("/path/to/Tmax_20010101_20240320_BR-DWGD_UFES_UTEXAS_v_3.2.3.nc")
 #
-# layer_start_2023 <- 8036
-# layer_end_2023 <- 8400
-# Tmax_BR_2023 <- Tmax_BR[[layer_start_2023:layer_end_2023]]
+# layer_start_2023 = 8036
+# layer_end_2023 = 8400
+# Tmax_BR_2023 = Tmax_BR[[layer_start_2023:layer_end_2023]]
 #
-# Tmax_borders_RO_projected <- st_transform(borders_RO, crs(Tmax_BR_2023))
-# Tmax_borders_RO_sp <- as(Tmax_borders_RO_projected, "Spatial")
+# Tmax_borders_RO_projected = st_transform(borders_RO, crs(Tmax_BR_2023))
+# Tmax_borders_RO_sp = as(Tmax_borders_RO_projected, "Spatial")
 #
 # # first we crop a retangular box, then we adjust it
 # Tmax_RO_2023 = crop(Tmax_BR_2023, Tmax_borders_RO_sp)
-# Tmax_RO_2023 <- mask(Tmax_RO_2023, Tmax_borders_RO_sp)
+# Tmax_RO_2023 = mask(Tmax_RO_2023, Tmax_borders_RO_sp)
 
 # # lets save it
 # writeRaster(Tmax_RO_2023, filename = "maps/Tmax_RO_2023.nc", format = "CDF", overwrite = TRUE)
 # Tmax_RO_2023 = stack("maps/Tmax_RO_2023.nc")
 # 
-# Tmax_RO_stats <- lapply(names(stat_functions_Tmax), function(name) {
-#   fun_to_apply <- stat_functions_Tmax[[name]]
-#   stat_raster <- raster::calc(Tmax_RO_2023, fun=fun_to_apply, na.rm=TRUE)
-#   names(stat_raster) <- name
+# Tmax_RO_stats = lapply(names(stat_functions_Tmax), function(name) {
+#   fun_to_apply = stat_functions_Tmax[[name]]
+#   stat_raster = raster::calc(Tmax_RO_2023, fun=fun_to_apply, na.rm=TRUE)
+#   names(stat_raster) = name
 #   return(stat_raster)
 # })
 # fixing for sum = 0
 # Tmax_RO_stats$Tmax_sum[Tmax_RO_stats$Tmax_sum == 0] = NA 
 # 
-# Tmax_RO_stats <- raster::stack(Tmax_RO_stats)
-# Tmax_RO_stats <- rasterToPolygons(Tmax_RO_stats)
-# Tmax_RO_stats <- st_as_sf(Tmax_RO_stats)
-# Tmax_RO_stats <- st_transform(Tmax_RO_stats, st_crs(borders_RO))
-# Tmax_RO_stats <- st_intersection(Tmax_RO_stats, borders_RO)
+# Tmax_RO_stats = raster::stack(Tmax_RO_stats)
+# Tmax_RO_stats = rasterToPolygons(Tmax_RO_stats)
+# Tmax_RO_stats = st_as_sf(Tmax_RO_stats)
+# Tmax_RO_stats = st_transform(Tmax_RO_stats, st_crs(borders_RO))
+# Tmax_RO_stats = st_intersection(Tmax_RO_stats, borders_RO)
 # 
 # saveRDS(Tmax_RO_stats, "maps/Tmax_RO_2023_stats.rds")
 Tmax_RO_stats = readRDS("maps/Tmax_RO_2023_stats.rds")
@@ -1177,7 +1182,7 @@ plot_map_RO(Tmax_RO_stats, "Tmax_kurt",
 
 
 
-coords_all <- data_cleanest %>%
+coords_all = data_cleanest %>%
   dplyr::select(latitude, longitude)
 
 data_cleanest$Tmax_mean =  solar_irradiation_by_coordinates(coords_all,
@@ -1276,25 +1281,25 @@ plot_p_values_and_AIC(c(NA, adjusted_p_values.Tmax), AIC_statistical_models.Tmax
 # )
 # Tmin_BR = stack("/path/to/Tmin_20010101_20240320_BR-DWGD_UFES_UTEXAS_v_3.2.3.nc")
 # 
-# layer_start_2023 <- 8036
-# layer_end_2023 <- 8400
-# Tmin_BR_2023 <- Tmin_BR[[layer_start_2023:layer_end_2023]]
+# layer_start_2023 = 8036
+# layer_end_2023 = 8400
+# Tmin_BR_2023 = Tmin_BR[[layer_start_2023:layer_end_2023]]
 # 
-# Tmin_borders_RO_projected <- st_transform(borders_RO, crs(Tmin_BR_2023))
-# Tmin_borders_RO_sp <- as(Tmin_borders_RO_projected, "Spatial")
+# Tmin_borders_RO_projected = st_transform(borders_RO, crs(Tmin_BR_2023))
+# Tmin_borders_RO_sp = as(Tmin_borders_RO_projected, "Spatial")
 # 
 # # first we crop a retangular box, then we adjust it
 # Tmin_RO_2023 = crop(Tmin_BR_2023, Tmin_borders_RO_sp)
-# Tmin_RO_2023 <- mask(Tmin_RO_2023, Tmin_borders_RO_sp)
+# Tmin_RO_2023 = mask(Tmin_RO_2023, Tmin_borders_RO_sp)
 # 
 # # lets save it
 # writeRaster(Tmin_RO_2023, filename = "maps/Tmin_RO_2023.nc", format = "CDF", overwrite = TRUE)
 # Tmin_RO_2023 = stack("maps/Tmin_RO_2023.nc")
 # 
-# Tmin_RO_stats <- suppressWarnings(lapply(names(stat_functions_Tmin), function(name) {
-#   fun_to_apply <- stat_functions_Tmin[[name]]
-#   stat_raster <- raster::calc(Tmin_RO_2023, fun=fun_to_apply, na.rm=TRUE)
-#   names(stat_raster) <- name
+# Tmin_RO_stats = suppressWarnings(lapply(names(stat_functions_Tmin), function(name) {
+#   fun_to_apply = stat_functions_Tmin[[name]]
+#   stat_raster = raster::calc(Tmin_RO_2023, fun=fun_to_apply, na.rm=TRUE)
+#   names(stat_raster) = name
 #   return(stat_raster)
 # }))
 # # suppressing warnings since we have NAs for some data
@@ -1302,11 +1307,11 @@ plot_p_values_and_AIC(c(NA, adjusted_p_values.Tmax), AIC_statistical_models.Tmax
 # Tmin_RO_stats$Tmin_sum[Tmin_RO_stats$Tmin_sum == 0] = NA 
 # 
 # 
-# Tmin_RO_stats <- raster::stack(Tmin_RO_stats)
-# Tmin_RO_stats <- rasterToPolygons(Tmin_RO_stats)
-# Tmin_RO_stats <- st_as_sf(Tmin_RO_stats)
-# Tmin_RO_stats <- st_transform(Tmin_RO_stats, st_crs(borders_RO))
-# Tmin_RO_stats <- st_intersection(Tmin_RO_stats, borders_RO)
+# Tmin_RO_stats = raster::stack(Tmin_RO_stats)
+# Tmin_RO_stats = rasterToPolygons(Tmin_RO_stats)
+# Tmin_RO_stats = st_as_sf(Tmin_RO_stats)
+# Tmin_RO_stats = st_transform(Tmin_RO_stats, st_crs(borders_RO))
+# Tmin_RO_stats = st_intersection(Tmin_RO_stats, borders_RO)
 # 
 # saveRDS(Tmin_RO_stats, "maps/Tmin_RO_2023_stats.rds")
 Tmin_RO_stats = readRDS("maps/Tmin_RO_2023_stats.rds")
@@ -1438,35 +1443,35 @@ plot_p_values_and_AIC(c(NA, adjusted_p_values.Tmin), AIC_statistical_models.Tmin
 # )
 # prec_BR = stack("/home/milaneng0013/Downloads/pr_20010101_20240320_BR-DWGD_UFES_UTEXAS_v_3.2.3.nc")
 # 
-# layer_start_2023 <- 8036
-# layer_end_2023 <- 8400
-# prec_BR_2023 <- prec_BR[[layer_start_2023:layer_end_2023]]
+# layer_start_2023 = 8036
+# layer_end_2023 = 8400
+# prec_BR_2023 = prec_BR[[layer_start_2023:layer_end_2023]]
 # 
-# prec_borders_RO_projected <- st_transform(borders_RO, crs(prec_BR_2023))
-# prec_borders_RO_sp <- as(prec_borders_RO_projected, "Spatial")
+# prec_borders_RO_projected = st_transform(borders_RO, crs(prec_BR_2023))
+# prec_borders_RO_sp = as(prec_borders_RO_projected, "Spatial")
 # 
 # # first we crop a retangular box, then we adjust it
 # prec_RO_2023 = crop(prec_BR_2023, prec_borders_RO_sp)
-# prec_RO_2023 <- mask(prec_RO_2023, prec_borders_RO_sp)
+# prec_RO_2023 = mask(prec_RO_2023, prec_borders_RO_sp)
 # 
 # # lets save it
 # writeRaster(prec_RO_2023, filename = "maps/prec_RO_2023.nc", format = "CDF", overwrite = TRUE)
 # prec_RO_2023 = stack("maps/prec_RO_2023.nc")
 # 
-# prec_RO_stats <- lapply(names(stat_functions_prec), function(name) {
-#   fun_to_apply <- stat_functions_prec[[name]]
-#   stat_raster <- raster::calc(prec_RO_2023, fun=fun_to_apply, na.rm=TRUE)
-#   names(stat_raster) <- name
+# prec_RO_stats = lapply(names(stat_functions_prec), function(name) {
+#   fun_to_apply = stat_functions_prec[[name]]
+#   stat_raster = raster::calc(prec_RO_2023, fun=fun_to_apply, na.rm=TRUE)
+#   names(stat_raster) = name
 #   return(stat_raster)
 # })
 # # fixing for sum = 0
 # prec_RO_stats$prec_sum[prec_RO_stats$prec_sum == 0] = NA 
 # 
-# prec_RO_stats <- raster::stack(prec_RO_stats)
-# prec_RO_stats <- rasterToPolygons(prec_RO_stats)
-# prec_RO_stats <- st_as_sf(prec_RO_stats)
-# prec_RO_stats <- st_transform(prec_RO_stats, st_crs(borders_RO))
-# prec_RO_stats <- st_intersection(prec_RO_stats, borders_RO)
+# prec_RO_stats = raster::stack(prec_RO_stats)
+# prec_RO_stats = rasterToPolygons(prec_RO_stats)
+# prec_RO_stats = st_as_sf(prec_RO_stats)
+# prec_RO_stats = st_transform(prec_RO_stats, st_crs(borders_RO))
+# prec_RO_stats = st_intersection(prec_RO_stats, borders_RO)
 # 
 # saveRDS(prec_RO_stats, "maps/prec_RO_2023_stats.rds")
 prec_RO_stats = readRDS("maps/prec_RO_2023_stats.rds")
@@ -1599,36 +1604,36 @@ plot_p_values_and_AIC(c(NA, adjusted_p_values.prec), AIC_statistical_models.prec
 # )
 # RH_BR = stack("/path/to/RH_20010101_20240320_BR-DWGD_UFES_UTEXAS_v_3.2.3.nc")
 # 
-# layer_start_2023 <- 8036
-# layer_end_2023 <- 8400
-# RH_BR_2023 <- RH_BR[[layer_start_2023:layer_end_2023]]
+# layer_start_2023 = 8036
+# layer_end_2023 = 8400
+# RH_BR_2023 = RH_BR[[layer_start_2023:layer_end_2023]]
 # 
-# RH_borders_RO_projected <- st_transform(borders_RO, crs(RH_BR_2023))
-# RH_borders_RO_sp <- as(RH_borders_RO_projected, "Spatial")
+# RH_borders_RO_projected = st_transform(borders_RO, crs(RH_BR_2023))
+# RH_borders_RO_sp = as(RH_borders_RO_projected, "Spatial")
 # 
 # # first we crop a retangular box, then we adjust it
 # RH_RO_2023 = crop(RH_BR_2023, RH_borders_RO_sp)
-# RH_RO_2023 <- mask(RH_RO_2023, RH_borders_RO_sp)
+# RH_RO_2023 = mask(RH_RO_2023, RH_borders_RO_sp)
 # 
 # # lets save it
 # writeRaster(RH_RO_2023, filename = "maps/RH_RO_2023.nc", format = "CDF", overwrite = TRUE)
 # RH_RO_2023 = stack("maps/RH_RO_2023.nc")
 # 
-# RH_RO_stats <- suppressWarnings(lapply(names(stat_functions_RH), function(name) {
-#   fun_to_apply <- stat_functions_RH[[name]]
-#   stat_raster <- raster::calc(RH_RO_2023, fun=fun_to_apply, na.rm=TRUE)
-#   names(stat_raster) <- name
+# RH_RO_stats = suppressWarnings(lapply(names(stat_functions_RH), function(name) {
+#   fun_to_apply = stat_functions_RH[[name]]
+#   stat_raster = raster::calc(RH_RO_2023, fun=fun_to_apply, na.rm=TRUE)
+#   names(stat_raster) = name
 #   return(stat_raster)
 # }))
 # # suppressing warnings since we have NAs for some data
 # fixing for sum = 0
 # RH_RO_stats$RH_sum[RH_RO_stats$RH_sum == 0] = NA 
 # 
-# RH_RO_stats <- raster::stack(RH_RO_stats)
-# RH_RO_stats <- rasterToPolygons(RH_RO_stats)
-# RH_RO_stats <- st_as_sf(RH_RO_stats)
-# RH_RO_stats <- st_transform(RH_RO_stats, st_crs(borders_RO))
-# RH_RO_stats <- st_intersection(RH_RO_stats, borders_RO)
+# RH_RO_stats = raster::stack(RH_RO_stats)
+# RH_RO_stats = rasterToPolygons(RH_RO_stats)
+# RH_RO_stats = st_as_sf(RH_RO_stats)
+# RH_RO_stats = st_transform(RH_RO_stats, st_crs(borders_RO))
+# RH_RO_stats = st_intersection(RH_RO_stats, borders_RO)
 # 
 # saveRDS(RH_RO_stats, "maps/RH_RO_2023_stats.rds")
 RH_RO_stats = readRDS("maps/RH_RO_2023_stats.rds")
@@ -1756,25 +1761,25 @@ plot_p_values_and_AIC(c(NA, adjusted_p_values.RH), AIC_statistical_models.RH,
 # )
 # WS_BR = stack("/path/to/u2_20010101_20240320_BR-DWGD_UFES_UTEXAS_v_3.2.3.nc")
 # 
-# layer_start_2023 <- 8036
-# layer_end_2023 <- 8400
-# WS_BR_2023 <- WS_BR[[layer_start_2023:layer_end_2023]]
+# layer_start_2023 = 8036
+# layer_end_2023 = 8400
+# WS_BR_2023 = WS_BR[[layer_start_2023:layer_end_2023]]
 # 
-# WS_borders_RO_projected <- st_transform(borders_RO, crs(WS_BR_2023))
-# WS_borders_RO_sp <- as(WS_borders_RO_projected, "Spatial")
+# WS_borders_RO_projected = st_transform(borders_RO, crs(WS_BR_2023))
+# WS_borders_RO_sp = as(WS_borders_RO_projected, "Spatial")
 # 
 # # first we crop a retangular box, then we adjust it
 # WS_RO_2023 = crop(WS_BR_2023, WS_borders_RO_sp)
-# WS_RO_2023 <- mask(WS_RO_2023, WS_borders_RO_sp)
+# WS_RO_2023 = mask(WS_RO_2023, WS_borders_RO_sp)
 # 
 # # lets save it
 # writeRaster(WS_RO_2023, filename = "maps/WS_RO_2023.nc", format = "CDF", overwrite = TRUE)
 # WS_RO_2023 = stack("maps/WS_RO_2023.nc")
 # 
-# WS_RO_stats <- suppressWarnings(lapply(names(stat_functions_WS), function(name) {
-#   fun_to_apply <- stat_functions_WS[[name]]
-#   stat_raster <- raster::calc(WS_RO_2023, fun=fun_to_apply, na.rm=TRUE)
-#   names(stat_raster) <- name
+# WS_RO_stats = suppressWarnings(lapply(names(stat_functions_WS), function(name) {
+#   fun_to_apply = stat_functions_WS[[name]]
+#   stat_raster = raster::calc(WS_RO_2023, fun=fun_to_apply, na.rm=TRUE)
+#   names(stat_raster) = name
 #   return(stat_raster)
 # }))
 # # suppressing warnings
@@ -1782,11 +1787,11 @@ plot_p_values_and_AIC(c(NA, adjusted_p_values.RH), AIC_statistical_models.RH,
 # WS_RO_stats$WS_sum[WS_RO_stats$WS_sum == 0] = NA 
 # 
 # 
-# WS_RO_stats <- raster::stack(WS_RO_stats)
-# WS_RO_stats <- rasterToPolygons(WS_RO_stats)
-# WS_RO_stats <- st_as_sf(WS_RO_stats)
-# WS_RO_stats <- st_transform(WS_RO_stats, st_crs(borders_RO))
-# WS_RO_stats <- st_intersection(WS_RO_stats, borders_RO)
+# WS_RO_stats = raster::stack(WS_RO_stats)
+# WS_RO_stats = rasterToPolygons(WS_RO_stats)
+# WS_RO_stats = st_as_sf(WS_RO_stats)
+# WS_RO_stats = st_transform(WS_RO_stats, st_crs(borders_RO))
+# WS_RO_stats = st_intersection(WS_RO_stats, borders_RO)
 # 
 # saveRDS(WS_RO_stats, "maps/WS_RO_2023_stats.rds")
 WS_RO_stats = readRDS("maps/WS_RO_2023_stats.rds")
@@ -1909,11 +1914,12 @@ write_csv(data_cleanest, "data_cleanest.csv")
 ```{r}
 # lets take another look in our dataset
 # lets look at correlation
-data_numeric <- data_cleanest %>%
+data_numeric = data_cleanest %>%
   dplyr::select(where(is.numeric)) %>%
   na.omit() 
+data_numeric = data_numeric[,(colnames(data_numeric) != "geocodigo")]
 # removing near zero correlations
-zero_sd_cols <- sapply(data_numeric, sd) %>% 
+zero_sd_cols = sapply(data_numeric, sd) %>% 
   { is.na(.) | . < 1e-6 } %>% 
   which() %>% 
   names()
@@ -1922,14 +1928,14 @@ zero_sd_cols <- sapply(data_numeric, sd) %>%
 
 if (length(zero_sd_cols) > 0) {
   message(paste("Removing near zero standard deviation columns:", paste(zero_sd_cols, collapse = ", ")))
-  data_numeric <- data_numeric %>% 
+  data_numeric = data_numeric %>% 
     dplyr::select(-all_of(zero_sd_cols))
 } else {
-  data_numeric <- data_numeric
+  data_numeric = data_numeric
 }
 
 # removing final_yield_estimated
-data_numeric <- data_numeric %>% 
+data_numeric = data_numeric %>% 
   dplyr::select(-final_yield_estimated)
 
 names_data_numeric = c(
@@ -1978,18 +1984,18 @@ plot_correlation = function (data_numeric.input, variable_to_calculate,
     show_not_save = FALSE
     png(filename = paste0("plots/",name_to_save, ".png"), width = 366, height = 1100, units = "px")
   }
-  cor_matrix <- cor(data_numeric.input, method = corr.method)
+  cor_matrix = cor(data_numeric.input, method = corr.method)
   variable_to_plot = cor_matrix[,variable_to_calculate]
   
   names(variable_to_plot) = names_data_numeric
   
-  variable_to_plot <- variable_to_plot %>%
+  variable_to_plot = variable_to_plot %>%
     sort(decreasing = TRUE)
   # removing correlation with itself
   variable_to_plot = variable_to_plot[(1 + number_to_remove):length(variable_to_plot)]
   
   # data conversion to use ggplot
-  cor_df_long <- data.frame(
+  cor_df_long = data.frame(
     Variable = names(variable_to_plot),
     Correlation = variable_to_plot
   )
@@ -2021,7 +2027,7 @@ plot_correlation = function (data_numeric.input, variable_to_calculate,
     
     coord_flip() +
     
-    scale_x_discrete(labels = scales::parse_format()) +
+    scale_x_discrete(labels = parse_format()) +
     
     theme_minimal() +
     theme(
@@ -2061,7 +2067,7 @@ v_denom.pwr = n.pwr - k.pwr - 1
 alpha.pwr = 0.05
 power.pwr = 0.8
 
-sensitivity_analysis <- pwr.f2.test(
+sensitivity_analysis = pwr.f2.test(
   u = k.pwr,
   v = v_denom.pwr,
   f2 = NULL,  # Set to NULL to solve for effect size
@@ -2083,7 +2089,7 @@ R2.pwr_to_calculate_n = 1 - (1 - reduction_in_uncertainty_to_calculate_n)^2
 f2_to_calculate_n = R2.pwr_to_calculate_n/(1-R2.pwr_to_calculate_n)
 
 
-sensitivity_analysis_to_calculate_n <- pwr.f2.test(
+sensitivity_analysis_to_calculate_n = pwr.f2.test(
   u = k.pwr,
   v = NULL,
   f2 = f2_to_calculate_n,  # Set to NULL to solve for effect size
@@ -2096,17 +2102,19 @@ print(sensitivity_analysis_to_calculate_n)
 n_to_calcualte_n = ceiling(sensitivity_analysis_to_calculate_n$v + k.pwr + 1)
 ```
 
+
+
 ```{r}
 # lets create a plot to see what is the variance in the data
-data_standardized <- as.data.frame(scale(data_numeric))
-calculate_cv <- function(x) {
+data_standardized = as.data.frame(scale(data_numeric))
+calculate_cv = function(x) {
   (sd(x) / abs(mean(x))) * 100
 }
-cv_results <- sapply(data_numeric, calculate_cv)
+cv_results = sapply(data_numeric, calculate_cv)
 
-cv_results_decreasing_order <- order(cv_results, decreasing = T)
-data_standardized_order <- data_standardized[, cv_results_decreasing_order]
-cv_results_order <- cv_results[cv_results_decreasing_order]
+cv_results_decreasing_order = order(cv_results, decreasing = T)
+data_standardized_order = data_standardized[, cv_results_decreasing_order]
+cv_results_order = cv_results[cv_results_decreasing_order]
 
 mgp.current = par("mgp")
 png(filename = paste0("plots/z_score_data_numeric.png"), width = 1096, height = 555, units = "px")
@@ -2125,24 +2133,119 @@ bp = boxplot(
 )
 grid(nx = 25, ny = NULL, lty = 2)
 axis(1, at = 1:ncol(data_standardized_order), 
-  labels = parse(text = names_data_numeric[cv_results_decreasing_order]), 
-  las = 2, 
-  cex.axis = 1.3)
+     labels = parse(text = names_data_numeric[cv_results_decreasing_order]), 
+     las = 2, 
+     cex.axis = 1.3)
 
 ymax.bp = max(bp$stats[5,], bp$out)
 ymin.bp = min(bp$stats[1,], bp$out)
 yrange.bp = ymax.bp - ymin.bp
 text(x = 1:length(bp$n), y = ymax.bp + 0.25*yrange.bp, 
-         labels = paste0(round(cv_results_order,2),"%"), cex = 1.3, xpd = TRUE,
+     labels = paste0(round(cv_results_order,2),"%"), cex = 1.3, xpd = TRUE,
      srt = 90, adj = 1)
 dev.off()
 par(mgp = mgp.current)
 ```
 
 
+
+```{r}
+# let's plot quartile coefficient of dispersion
+calculate_qcd = function(x) {
+  q = quantile(x, probs = c(0.25, 0.75), na.rm = TRUE)
+  unname(((q[2] - q[1]) / (q[2] + q[1])) * 100)
+}
+
+# Identify non-ratio / interval / signed variables (adjust patterns to match your exact column names)
+non_ratio_idx = grepl("^(Tmax|Tmin)_(mean|median|min|max|sum)$|skew|kurt|^TC_|latitude|longitude", 
+                      colnames(data_numeric), ignore.case = TRUE) |
+                sapply(data_numeric, function(x) min(x, na.rm = TRUE) <= 0)
+
+qcd_results = sapply(data_numeric, calculate_qcd)
+qcd_results[non_ratio_idx] = NA  # Exclude interval, signed, and near-zero variables
+
+# 3. Sort ratio-scale variables by decreasing QCD; place N/A variables on the right
+qcd_order = order(qcd_results, decreasing = TRUE, na.last = TRUE)
+data_standardized_qcd_order = data_standardized[, qcd_order]
+qcd_results_order = qcd_results[qcd_order]
+
+# 4. Plot
+png(filename = "plots/z_score_data_qcd_numeric.png", width = 1096, height = 555, units = "px")
+par(mar = c(11, 2.8, 4.5, 0.1), mgp = c(1.5, 0.5, 0))
+
+bp = boxplot(
+  data_standardized_qcd_order,
+  ylab = "Standardized Value (Z-Score)",
+  col = ifelse(is.na(qcd_results_order), "lightgray", "lightblue"),
+  cex.axis = 1.3, cex.lab = 1.3, cex = 1.3,
+  las = 3, outpch = 16, outcol = "red",
+  names = FALSE, xaxt = "n",
+  boxwex = 0.6,
+  xlim = c(3, ncol(data_standardized_qcd_order) - 2)
+)
+grid(nx = 25, ny = NULL, lty = 2)
+
+# Visual divider between ratio-scale variables (QCD valid) and non-ratio variables (N/A)
+abline(v = sum(!is.na(qcd_results_order)) + 0.5, lty = 2, lwd = 2, col = "darkgray")
+
+axis(1, at = 1:ncol(data_standardized_qcd_order),
+     labels = parse(text = names_data_numeric[qcd_order]),
+     las = 2, cex.axis = 1.3)
+
+text(x = 1:length(bp$n), y = ymax.bp + 0.25*yrange.bp, 
+     labels = paste0(round(qcd_results_order,2),"%"), cex = 1.3, xpd = TRUE,
+     srt = 90, adj = 1)
+
+dev.off()
+```
+
+
+
+
+```{r}
+# let's plot quartile coefficient of dispersion for all
+qcd_results = sapply(data_numeric, calculate_qcd)
+
+# 3. Sort ratio-scale variables by decreasing QCD; place N/A variables on the right
+qcd_order = order(qcd_results, decreasing = TRUE, na.last = TRUE)
+data_standardized_qcd_order = data_standardized[, qcd_order]
+qcd_results_order = qcd_results[qcd_order]
+
+# 4. Plot
+png(filename = "plots/z_score_data_qcd_numeric_all.png", width = 1096, height = 555, units = "px")
+par(mar = c(11, 2.8, 4.5, 0.1), mgp = c(1.5, 0.5, 0))
+
+bp = boxplot(
+  data_standardized_qcd_order,
+  ylab = "Standardized Value (Z-Score)",
+  col = ifelse(is.na(qcd_results_order), "lightgray", "lightblue"),
+  cex.axis = 1.3, cex.lab = 1.3, cex = 1.3,
+  las = 3, outpch = 16, outcol = "red",
+  names = FALSE, xaxt = "n",
+  boxwex = 0.6,
+  xlim = c(3, ncol(data_standardized_qcd_order) - 2)
+)
+grid(nx = 25, ny = NULL, lty = 2)
+
+# Visual divider between ratio-scale variables (QCD valid) and non-ratio variables (N/A)
+abline(v = sum(!is.na(qcd_results_order)) + 0.5, lty = 2, lwd = 2, col = "darkgray")
+
+axis(1, at = 1:ncol(data_standardized_qcd_order),
+     labels = parse(text = names_data_numeric[qcd_order]),
+     las = 2, cex.axis = 1.3)
+
+text(x = 1:length(bp$n), y = ymax.bp + 0.25*yrange.bp, 
+     labels = paste0(round(qcd_results_order,2),"%"), cex = 1.3, xpd = TRUE,
+     srt = 90, adj = 1)
+
+dev.off()
+```
+
+
+
 ```{r}
 # adding the best prediction to the cities and saving them as CSV
-cities_RO <- cities_RO %>%
+cities_RO = cities_RO %>%
   st_join(
     RO_global_horizontal_data %>% 
       dplyr::select(final_yield_estimated, final_yield_lower_95_ci, final_yield_upper_95_ci,
@@ -2151,7 +2254,7 @@ cities_RO <- cities_RO %>%
     left = TRUE
   )
 
-cities_RO_with_prediction <- cities_RO %>%
+cities_RO_with_prediction = cities_RO %>%
   mutate(
     final_yield_estimated = as.numeric(final_yield_estimated),
     final_yield_lower_95_ci = as.numeric(final_yield_lower_95_ci),
@@ -2173,7 +2276,7 @@ cities_RO_with_prediction <- cities_RO %>%
 write_csv(cities_RO_with_prediction, "cities_RO_final_yield_prediction.csv")
 
 # Now join this non-spatial data frame to the spatial municipality map (map_RO)
-map_RO <- map_RO %>%
+map_RO = map_RO %>%
   left_join(cities_RO %>% st_drop_geometry(), by = "geocodigo")
 
 plot_map_RO(map_RO, "final_yield_estimated", 
@@ -2206,39 +2309,39 @@ plot_map_RO(map_RO, "CUF_over_ISF",
 # we will not use these variables, because they are either results, repeated
 # or only have one identical datum
 not_to_fit_columns = c("PR_GHI", "TOTAL_kWh", "final_yield", 
-                        "hours_peak_sun", "CUF", "final_yield_estimated",
+                       "hours_peak_sun", "CUF", "final_yield_estimated",
                        "outliers", "geocodigo", "monocristalline")
 # our categorical variables
 categorical_predictors = c("MOD_MAKER", "MOD_MODEL", "INV_MAKER",
-                          "INV_MODEL", "CITY_IBGE", "geocodigo",
-                          "p_type", "monofacial")
+                           "INV_MODEL", "CITY_IBGE", "geocodigo",
+                           "p_type", "monofacial")
 
 # these are all the columns in the data
 all_names = names(data_cleanest)
 # we are assuming that numerical variables are all that are not the two described
 # above
-candidate_numerical_predictors <- all_names[
+candidate_numerical_predictors = all_names[
   !(all_names %in% c(not_to_fit_columns, categorical_predictors))
 ]
 
 # now, we will only use variables that have at least n distinctive values
 # this is for cleaning and allowing GAM to converge
-n_distinct_check <- data.frame(
+n_distinct_check = data.frame(
   variable = candidate_numerical_predictors,
   n_distinct = sapply(candidate_numerical_predictors, function(var_name) {
-    return(dplyr::n_distinct(data_cleanest[[var_name]], na.rm = TRUE))
+    return(n_distinct(data_cleanest[[var_name]], na.rm = TRUE))
   })
 )
-final_continuous_predictors <- n_distinct_check %>%
+final_continuous_predictors = n_distinct_check %>%
   dplyr::filter(n_distinct >= 10) %>%
   pull(variable)
 
 # now we write the formula
-numerical_terms_in_GAM <- paste0("s(", final_continuous_predictors, ", bs='ts')", collapse = " + ")
-categorical_terms_in_GAM <- paste0("as.factor(", categorical_predictors, ")", collapse = " + ")
+numerical_terms_in_GAM = paste0("s(", final_continuous_predictors, ", bs='ts')", collapse = " + ")
+categorical_terms_in_GAM = paste0("as.factor(", categorical_predictors, ")", collapse = " + ")
 formula_gam_total = as.formula(paste("PR_GHI ~", categorical_terms_in_GAM, "+", numerical_terms_in_GAM))
 
-gam_penalizad_total <- gam(
+gam_penalizad_total = gam(
   formula_gam_total,
   data = data_cleanest,
   method = "REML",
@@ -2258,22 +2361,22 @@ library(caret)
 library(e1071)
 set.seed(42)
 
-collumns_for_rf_total <- c("PR_GHI", final_continuous_predictors, categorical_predictors)
+collumns_for_rf_total = c("PR_GHI", final_continuous_predictors, categorical_predictors)
 
 # Lets create a dataframe for random forests
-rf_data_brute_force <- data_cleanest %>%
+rf_data_brute_force = data_cleanest %>%
   dplyr::select(all_of(collumns_for_rf_total)) %>%
   mutate(across(all_of(categorical_predictors), as.factor))
 
-n_predictors <- ncol(rf_data_brute_force) - 1 # number of predictors
+n_predictors = ncol(rf_data_brute_force) - 1 # number of predictors
 
 # lets see what happens with different variables to try at each split
-mtry_grid <- expand.grid(
+mtry_grid = expand.grid(
   .mtry = unique(c(1, 2, 5, 10, round(n_predictors / 3), round(n_predictors / 2), n_predictors - 5))
 )
 
 # lets define a 5-fold cross-validation repeated 3 times
-fit_control <- trainControl(
+fit_control = trainControl(
   method = "repeatedcv",
   number = 5,
   repeats = 3,
@@ -2281,7 +2384,7 @@ fit_control <- trainControl(
 )
 
 # lets train
-rf_tuned <- train(
+rf_tuned = train(
   PR_GHI ~ .,
   data = rf_data_brute_force,
   method = "rf",
@@ -2297,10 +2400,10 @@ plot(rf_tuned)
 
 
 ######### Now, lets run recursive variable elimination
-subset_sizes <- c(1, 2, 5, 10, 20, 30)
+subset_sizes = c(1, 2, 5, 10, 20, 30)
 
 # lets define a 5-fold cross-validation repeated 3 times
-rfe_control <- rfeControl(
+rfe_control = rfeControl(
   functions = rfFuncs,
   method = "repeatedcv",
   number = 5,
@@ -2309,7 +2412,7 @@ rfe_control <- rfeControl(
 )
 
 # lets train
-rfe_results <- rfe(
+rfe_results = rfe(
   PR_GHI ~ ., 
   data = rf_data_brute_force, 
   sizes = subset_sizes,
@@ -2322,3 +2425,1041 @@ print(rfe_results)
 plot(rfe_results)
 ```
 
+
+```{r}
+# we will obtain an weighted number of fleet for European performance
+df.fleet.position = read_excel("fleet_position.xlsx", sheet = "fleet_position")
+
+perf_ref23 = df.fleet.position %>%
+  dplyr::filter(ref == 23) %>%
+  dplyr::select(tilt, azimuth, performance) %>%
+  mutate(performance = trimws(as.character(performance)))
+
+ref_weights = tibble(ref = c(5, 23, 24), n_systems = c(31491, 158, 6868))
+
+perf_levels = c("100", "95 to 100", "90 to 95", "80 to 90", "60 to 80", "< 60")
+perf_labels = c("E = 100", "100 > E \u2265 95", "95 > E \u2265 90", 
+                "90 > E \u2265 80", "80 > E \u2265 60", "E < 60")
+viridis_cols = c("#440154", "#414487", "#2a788e", "#22a884", "#7ad151", "#fde725")
+
+# Normalize each ref to 100%, compute sample-weighted percentage, and join ref 23 ranges
+df.fleet.position_plot = df.fleet.position %>%
+  group_by(ref) %>%
+  mutate(pct_adj = percentage_fleet / sum(percentage_fleet) * 100) %>%
+  ungroup() %>%
+  left_join(ref_weights, by = "ref") %>%
+  group_by(tilt, azimuth) %>%
+  dplyr::summarise(weighted_pct = stats::weighted.mean(pct_adj, w = n_systems),
+                   .groups = "drop") %>%
+  left_join(perf_ref23, by = c("tilt", "azimuth")) %>%
+  mutate(performance = factor(performance, levels = perf_levels, labels = perf_labels),
+         text_color = ifelse(performance %in% perf_labels[1:3], "white", "black"),
+         cell_label = sprintf("%g", abs(round(weighted_pct, 1))))
+
+
+
+
+
+# function to plot
+plot_grid_annual_E = function(df_grid, name, smooth_grid = TRUE, 
+                              energy_or_POA = c("prob", "energy"),
+                              contour_col = NULL, contour_breaks = NULL, 
+                              n_contours = 10) {
+  energy_or_POA = match.arg(energy_or_POA)
+  
+  perf_labels = if (is.factor(df_grid$performance)) {
+    levels(df_grid$performance)
+  } else {
+    c("E = 100", "100 > E \u2265 95", "95 > E \u2265 90",
+      "90 > E \u2265 80", "80 > E \u2265 60", "E < 60")
+  }
+  
+  plt_name = if(energy_or_POA == "prob") {
+    "Probability density function (%)"
+  } else {
+    "Annual energy production relative to maximum"
+  }
+  
+  viridis_cols = c("#440154", "#414487", "#2a788e", "#22a884", "#7ad151", "#fde725")
+  
+  az_vals = sort(unique(df_grid$azimuth))
+  ti_vals = sort(unique(df_grid$tilt))
+  dx = min(diff(az_vals))
+  dy = min(diff(ti_vals))
+  y_breaks = seq(min(ti_vals), max(ti_vals), by = 10)
+  
+  
+  y_label = if (min(ti_vals) < 0) {
+    "(<-- South)       Tilt angle (\u00b0)       (North -->)"
+  } else {
+    "Tilt angle (\u00b0)"
+  }
+  
+  if (energy_or_POA == "prob") {
+    stopifnot("prob" %in% names(df_grid))
+    stopifnot(contour_col %in% names(df_grid))
+    
+    if (is.null(contour_breaks)) {
+      z_range = range(df_grid[[contour_col]], na.rm = TRUE)
+      contour_breaks = round(pretty(z_range, n = n_contours), 6)
+    }
+    
+    breaks_nonzero = contour_breaks[abs(contour_breaks) > 1e-12]
+    has_zero = any(abs(contour_breaks) <= 1e-12)
+    
+    x_lim = range(az_vals)
+    y_lim = rev(range(ti_vals))
+    
+    plt = ggplot(df_grid, aes(x = azimuth, y = tilt)) +
+      geom_raster(aes(fill = prob), interpolate = smooth_grid) +
+      scale_fill_gradientn(colours = rev(viridis_cols),
+                           name = plt_name,
+                           guide = guide_colorbar(barwidth = grid::unit(18, "cm"),
+                                                  barheight = grid::unit(0.5, "cm"),
+                                                  title.position = "top",
+                                                  title.hjust = 0.5,
+                                                  frame.colour = "black",
+                                                  ticks.colour = "black"))
+    
+    if (length(breaks_nonzero) > 0) {
+      plt = plt +
+        geom_contour(aes(z = .data[[contour_col]]), breaks = breaks_nonzero,
+                     color = "white", linewidth = 1.2, alpha = 0.85) +
+        geom_contour(aes(z = .data[[contour_col]]), breaks = breaks_nonzero,
+                     color = "black", linewidth = 0.6)
+    }
+    
+    if (has_zero) {
+      plt = plt +
+        geom_contour(aes(z = .data[[contour_col]]), breaks = 0,
+                     color = "white", linewidth = 1.4, alpha = 0.9) +
+        geom_contour(aes(z = .data[[contour_col]]), breaks = 0,
+                     color = "black", linetype = "dashed", linewidth = 0.8)
+    }
+    
+    plt = plt + geom_text_contour(aes(z = .data[[contour_col]]),
+                                  breaks = contour_breaks,
+                                  stroke = 0.2, stroke.color = "white",
+                                  color = "black", size = 8, skip = 0)
+    
+  } else {
+    x_lim = c(min(az_vals) - dx / 2, max(az_vals) + dx / 2)
+    y_lim = c(max(ti_vals) + dy / 2, min(ti_vals) - dy / 2)
+    plt = ggplot(df_grid, aes(x = azimuth, y = tilt, fill = performance)) +
+      geom_tile(width = dx, height = dy) +
+      scale_fill_manual(values = setNames(viridis_cols, perf_labels),
+                        name = plt_name,
+                        drop = FALSE) +
+      guides(fill = guide_legend(nrow = 1, title.position = "top", title.hjust = 0.5,
+                                 override.aes = list(color = "black", linewidth = 0.3)))
+  }
+  
+  plt = plt +
+    scale_x_continuous(breaks = seq(-90, 90, by = 10), position = "top") +
+    scale_y_reverse(breaks = y_breaks) +
+    coord_fixed(ratio = 1, xlim = x_lim, ylim = y_lim, expand = FALSE) +
+    labs(x = "(<-- East)          Azimuth Angle (\u00b0)          (West -->)", 
+         y = y_label) +
+    theme_minimal(base_size = 15) +
+    theme(panel.grid = element_blank(),
+          panel.border = element_rect(color = "black", fill = NA, linewidth = 0.8),
+          axis.title.x.top = element_text(margin = margin(b = 8), size = 30),
+          axis.title.y = element_text(margin = margin(r = 8), size = 30),
+          axis.text = element_text(color = "black", size = 23),
+          legend.position = "bottom",
+          legend.justification = "center",
+          legend.box.just = "center",
+          legend.title = element_text(size = 25),
+          legend.text = element_text(size = 21))
+  
+  # adding values if present
+  if ("cell_label" %in% names(df_grid) && any(!is.na(df_grid$cell_label))) {
+    if (!"text_color" %in% names(df_grid)) {
+      df_grid$text_color = ifelse(df_grid$performance %in% perf_labels[1:3], "white", "black")
+    }
+    plt = plt +
+      geom_text(data = df_grid, aes(label = cell_label, color = text_color), size = 8.5) +
+      scale_color_identity()
+  }
+  print(plt)
+  span_x = diff(range(az_vals))
+  span_y = diff(range(ti_vals))
+  img_height = 2.5 + 10.0 * (span_y / span_x)
+  
+  print(plt)
+  ggsave(paste0("plots/E_P_", name, ".png"), plot = plt, width = 11.46,
+         height = img_height, dpi = 600)
+}
+
+plot_grid_annual_E(df.fleet.position_plot, "Europe", F, "energy")
+```
+
+
+```{r}
+# now we will obtain a map for RO (similar to the European on)
+# loading if needed
+# urban_area_RO = readRDS("maps/urban_area_RO.rds")
+# cities_RO = readRDS("maps/cities_RO_2023.rds")
+# RO_diffuse_data = readRDS("maps/diffuse_RO.rds")
+# RO_global_horizontal_data = readRDS("maps/global_horizontal_RO.rds")
+
+calc_RO_alpha_grid = function(scope = c("urban", "statewide"), albedo = 0.20,
+                            n_cores = max(1L, detectCores() - 2L),
+                            tilt = seq(-90, 90, by = 1), 
+                            azimuth = seq(-90, 90, by = 1)) {
+  scope = match.arg(scope)
+  month_cols = toupper(month.abb) # "JAN" ... "DEC"
+  
+  # Select BSEA grid cells in Rondônia (all share st_crs(map_RO))
+  if (scope == "urban") {
+    urban_targets = c(st_geometry(urban_area_RO), st_geometry(cities_RO))
+    keep_cells = lengths(st_intersects(RO_global_horizontal_data, urban_targets)) > 0
+    ghi_sub = RO_global_horizontal_data[keep_cells, ]
+  } else {
+    ghi_sub = RO_global_horizontal_data
+  }
+  
+  # Cell interior points in WGS84 (EPSG:4326) to extract latitude in decimal degrees
+  pts_ghi = suppressWarnings(st_point_on_surface(ghi_sub))
+  lats = st_coordinates(st_transform(pts_ghi, 4326))[, "Y"]
+  
+  # Pair each GHI grid cell with its corresponding diffuse irradiation cell
+  idx_dhi = st_nearest_feature(pts_ghi, RO_diffuse_data)
+  ghi_mat = as.matrix(st_drop_geometry(ghi_sub)[, month_cols, drop = FALSE])
+  dhi_mat = as.matrix(st_drop_geometry(RO_diffuse_data)[idx_dhi, month_cols, drop = FALSE])
+  
+  valid = complete.cases(ghi_mat, dhi_mat) & !is.na(lats)
+  lats = lats[valid]
+  ghi_mat = ghi_mat[valid, , drop = FALSE]
+  dhi_mat = dhi_mat[valid, , drop = FALSE]
+  
+  angles = expand.grid(tilt = tilt, azimuth = azimuth)
+  beta_phys = abs(angles$tilt)
+  gamma_phys = ifelse(angles$tilt <= 0, angles$azimuth,
+                      ifelse(angles$azimuth >= 0, 180 - angles$azimuth,
+                             -180 - angles$azimuth))
+  gamma_phys[beta_phys == 0] = 0
+  key = paste(beta_phys, gamma_phys, sep = "_")
+  uniq_idx = !duplicated(key)
+  u_beta = beta_phys[uniq_idx]
+  u_alfa = gamma_phys[uniq_idx]
+  map_back = match(key, key[uniq_idx])
+  
+  dates_365 = seq(as.Date("2023-01-01"), as.Date("2023-12-31"), by = "day")
+  month_idx = as.integer(format(dates_365, "%m"))
+  
+  calc_site_alpha = function(i) {
+    lat_i = lats[i]
+    g_d = as.numeric(ghi_mat[i, ])[month_idx]
+    d_d = as.numeric(dhi_mat[i, ])[month_idx]
+    fd_d = ifelse(g_d > 0, pmin(pmax(d_d / g_d, 0), 1), 0)
+    
+    # zoo2Meteo requires columns named "G0" and "Ta"
+    meteo_i = zoo2Meteo(zoo(cbind(G0 = g_d, Ta = 25), order.by = dates_365),
+                        lat = lat_i)
+    
+    # Preserve exact BSEA diffuse fraction (DHI / GHI) instead of CPR estimation
+    g0_i = calcG0(lat = lat_i, modeRad = "bd", dataRad = meteo_i, corr = "user", 
+                  f = function(Kt, ...) zoo(fd_d, zoo::index(Kt)))
+    
+    # Annual horizontal irradiation (kWh/m^2/year)
+    ghi_yr = as.data.frameY(g0_i)$G0d
+    dt_h = as.numeric(median(diff(zoo::index(g0_i@G0I))), units = "hours")
+    
+    # Run native solaR's fTheta and fInclin function only on unique non-horizontal pairs
+    poa_u = numeric(length(u_beta))
+    is_horiz = (u_beta == 0)
+    poa_u[is_horiz] = ghi_yr
+    
+    # non_horiz = which(!is_horiz)
+    poa_u[non_horiz] = vapply(non_horiz, function(k) {
+      ang = fTheta(g0_i, beta = u_beta[k], alfa = u_alfa[k], modeTrk = "fixed")
+      inc = fInclin(g0_i, ang, iS = 2, alb = albedo)
+      sum(inc$G, na.rm = TRUE) * dt_h / 1000 # kWh/m^2/year
+    }, numeric(1))
+    
+    # Return alpha = POAI / GHI for all angle pairs in this cell
+    poa_u[map_back] / ghi_yr
+  }
+  
+  alpha_list = mclapply(seq_along(lats), calc_site_alpha, mc.cores = n_cores)
+  alpha_mat  = do.call(cbind, alpha_list)
+
+  n_angles = nrow(angles)
+  n_cells  = length(lats)
+
+  data.frame(tilt = rep(angles$tilt, times = n_cells),
+             azimuth = rep(angles$azimuth, times = n_cells),
+             lat = rep(lats, each = n_angles),
+             alpha = as.vector(alpha_mat))
+}
+
+# Run both scopes and save figures
+RO_alpha_urban = calc_RO_alpha_grid(scope = "urban")
+saveRDS(RO_alpha_urban, "maps/RO_alpha_urban.rds")
+```
+
+
+```{r}
+# I will define sampling equations for the degrees
+# we will use a East-North-Up (ENU) coordinate system (x = East, y = North, z = Up)
+# t_NS = [-90, 90], with t_NS > 0 => facing South and t_NS < 0 => facing North
+# t_EW = [-90, 90], with t_EW < 0 => facing East and t_EW > 0 => facing West
+# Then, tilt = beta = atan(tan(t_NS)^2 + tan(t_EW)^2)
+# and, azimuth = gamma = atan2(tan(t_EW), - tan(t_NS))
+# now, we will assume that t_NS ~ N(, sigma_t_NS) and t_EW ~ N(, sigma_t_EW)
+# and calculate the probability of belonging to a certain square (tile)
+calc_angle_grid_prob = function(tilt = seq(-90, 90, by = 1), 
+                                azimuth = seq(-90, 90, by = 1),
+                                sigma_t_NS = 10, sigma_t_ES = 10, n = 1e7, 
+                                seed = 42) {
+  set.seed(seed)
+  
+  # Orthogonal roof slopes (degrees):
+  # t_NS > 0: South-facing, t_NS < 0: North-facing
+  # t_ES < 0: East-facing,  t_ES > 0: West-facing
+  t_NS = pmin(pmax(rnorm(n, mean = 0, sd = sigma_t_NS), -89.9999), 89.9999)
+  t_ES = pmin(pmax(rnorm(n, mean = 0, sd = sigma_t_ES), -89.9999), 89.9999)
+  
+  tx = tan(t_ES * pi / 180)
+  ty = tan(t_NS * pi / 180)
+  
+  # Map to standardized plot coordinates:
+  # tilt in [-90, 90] (- = North, + = South), azimuth in [-90, 90] (- = East, + = West)
+  beta_phys = atan(sqrt(tx^2 + ty^2)) * 180 / pi
+  tilt_draw = ifelse(t_NS >= 0, beta_phys, -beta_phys)
+  azimuth_draw = atan2(tx, abs(ty)) * 180 / pi
+  
+  # Cell boundaries clamped to [-90, 90] so edge tiles integrate over their exact half-width
+  ti_vals = sort(unique(tilt))
+  az_vals = sort(unique(azimuth))
+  dy = min(diff(ti_vals))
+  dx = min(diff(az_vals))
+  
+  ti_breaks = pmin(pmax(c(ti_vals - dy / 2, max(ti_vals) + dy / 2), -90), 90)
+  az_breaks = pmin(pmax(c(az_vals - dx / 2, max(az_vals) + dx / 2), -90), 90)
+  
+  ti_bin = cut(tilt_draw, breaks = ti_breaks, labels = ti_vals, include.lowest = TRUE)
+  az_bin = cut(azimuth_draw, breaks = az_breaks, labels = az_vals, include.lowest = TRUE)
+  
+  counts = as.data.frame(table(tilt = ti_bin, azimuth = az_bin), responseName = "n_draws")
+  counts$tilt = as.numeric(as.character(counts$tilt))
+  counts$azimuth = as.numeric(as.character(counts$azimuth))
+  counts$prob= 100 * counts$n_draws / n
+  
+  # Return in the exact expand.grid(tilt = tilt, azimuth = azimuth) order
+  expand.grid(tilt = tilt, azimuth = azimuth) %>%
+    dplyr::left_join(counts[, c("tilt", "azimuth", "prob")], by = c("tilt", "azimuth")) %>%
+    dplyr::mutate(prob = tidyr::replace_na(prob, 0))
+}
+
+RO_prob = calc_angle_grid_prob()
+RO_prob$prob_norm = RO_prob$prob/mean(RO_prob$prob)
+
+# load if necessary
+# RO_alpha_urban = readRDS("maps/RO_alpha_urban.rds")
+
+RO_alpha_urban$prob = NULL
+RO_alpha_urban$prob_norm = NULL
+RO_alpha_urban = merge(RO_alpha_urban, RO_prob[, c("tilt", "azimuth", "prob", "prob_norm")],
+                       by = c("tilt", "azimuth"), all.x = TRUE, sort = FALSE)
+saveRDS(RO_alpha_urban, "maps/RO_alpha_urban_prob.rds")
+
+# load if necessary
+# RO_alpha_urban = readRDS("maps/RO_alpha_urban_prob.rds")
+RO_alpha_urban_mean = aggregate(alpha ~ tilt + azimuth, data = RO_alpha_urban, FUN = mean)
+RO_alpha_urban_mean$prob = RO_prob$prob
+RO_alpha_urban_mean$prob_norm = RO_prob$prob_norm
+
+
+#### f2 model
+a0 = mean(RO_alpha_urban$alpha)
+RO_alpha_urban$alpha_a0 = (RO_alpha_urban$alpha - a0)/a0
+
+print(a0) # baseline proportionality constant
+print(100*(a0 - 1)) # bias in assuming POAI = GHI
+print(100*mean(RO_alpha_urban$alpha_a0)) # mean error
+print(100*mean(abs(RO_alpha_urban$alpha_a0))) # mean absolute error
+print(100*sqrt(mean(RO_alpha_urban$alpha_a0^2))) # root mean absolute error
+print(100*mean(abs(RO_alpha_urban$alpha_a0) <= 0.05)) # fleet % with +- 5% error
+print(100*mean(abs(RO_alpha_urban$alpha_a0) <= 0.10)) # fleet % with +- 10% error
+
+
+f2.model = bam(alpha_a0 ~ te(tilt, azimuth, k = c(19, 19), bs = c("cr", "cc")),
+               method = "fREML", knots = list(azimuth = c(-90, 90)),
+               data = RO_alpha_urban, discrete = TRUE, nthreads = 8)
+summary(f2.model)
+plot(f2.model)
+k.check(f2.model)
+gam.check(f2.model)
+
+grid_1deg = expand.grid(tilt = seq(-90, 90, by = 1), azimuth = seq(-90, 90, by = 1))
+RO_alpha_urban_mean$f2 = as.numeric(predict(f2.model, newdata = grid_1deg))
+plot_grid_annual_E(RO_alpha_urban_mean, "RO_alpha_urban_mean_f2", contour_col = "f2")
+
+#### f2.p model
+a0.p = weighted.mean(RO_alpha_urban$alpha, RO_alpha_urban$prob)
+RO_alpha_urban$alpha_a0.p = (RO_alpha_urban$alpha - a0.p)/a0.p
+# adding a little bias to zero values to make it easier to fit
+RO_alpha_urban$prob_norm_reg = pmax(RO_alpha_urban$prob_norm, 1e-5)
+
+
+
+print(a0.p) # baseline proportionality constant
+print(100*(a0.p - 1)) # bias in assuming POAI = GHI
+print(100*weighted.mean(RO_alpha_urban$alpha_a0.p, RO_alpha_urban$prob)) # mean error
+print(100*weighted.mean(abs(RO_alpha_urban$alpha_a0.p), RO_alpha_urban$prob)) # mean absolute error
+print(100*sqrt(weighted.mean(RO_alpha_urban$alpha_a0.p^2, RO_alpha_urban$prob))) # root mean absolute error
+print(100*mean(abs(RO_alpha_urban$alpha_a0.p) <= 0.05)) # fleet % with +- 5% error
+print(100*mean(abs(RO_alpha_urban$alpha_a0.p) <= 0.10)) # fleet % with +- 10% error
+print(100 * sum(RO_alpha_urban$prob[abs(RO_alpha_urban$alpha_a0.p) <= 0.05]) / sum(RO_alpha_urban$prob)) # weighted fleet % with +- 5% error
+print(100 * sum(RO_alpha_urban$prob[abs(RO_alpha_urban$alpha_a0.p) <= 0.10]) / sum(RO_alpha_urban$prob)) # weighted fleet % with +- 10% error
+
+f2.p.model = bam(alpha_a0.p ~ te(tilt, azimuth, k = c(19, 19), bs = c("cr", "cc")),
+                 method = "fREML", knots = list(azimuth = c(-90, 90)),
+                 data = RO_alpha_urban, discrete = TRUE, nthreads = 8, 
+                 weights = prob_norm_reg)
+summary(f2.p.model)
+plot(f2.p.model)
+k.check(f2.p.model)
+gam.check(f2.p.model)
+
+RO_alpha_urban_mean$f2.p = as.numeric(predict(f2.p.model, newdata = grid_1deg))
+saveRDS(RO_alpha_urban_mean, "maps/RO_alpha_urban_mean.rds")
+
+plot_grid_annual_E(RO_alpha_urban_mean, "RO_alpha_urban_mean_f2_p", contour_col = "f2.p")
+```
+
+
+```{r}
+# load if needed
+# data_raw_complete_met = read.csv("data_raw_complete.csv")
+# Tmax_RO_stats = readRDS("maps/Tmax_RO_2023_stats.rds")
+# Tmin_RO_stats = readRDS("maps/Tmin_RO_2023_stats.rds")
+# prec_RO_stats = readRDS("maps/prec_RO_2023_stats.rds")
+# RH_RO_stats = readRDS("maps/RH_RO_2023_stats.rds")
+# WS_RO_stats = readRDS("maps/WS_RO_2023_stats.rds")
+
+coords_all = data_raw_complete_met %>%
+  dplyr::select(latitude, longitude)
+
+
+
+# Tmax
+data_raw_complete_met$Tmax_mean =  solar_irradiation_by_coordinates(coords_all,
+                                                            Tmax_RO_stats, variable_name = "Tmax_mean")
+data_raw_complete_met$Tmax_median = solar_irradiation_by_coordinates(coords_all,
+                                                             Tmax_RO_stats, variable_name = "Tmax_median")
+data_raw_complete_met$Tmax_min = solar_irradiation_by_coordinates(coords_all,
+                                                          Tmax_RO_stats, variable_name = "Tmax_min")
+data_raw_complete_met$Tmax_max = solar_irradiation_by_coordinates(coords_all,
+                                                          Tmax_RO_stats, variable_name = "Tmax_max")
+data_raw_complete_met$Tmax_sd = solar_irradiation_by_coordinates(coords_all,
+                                                         Tmax_RO_stats, variable_name = "Tmax_sd")
+data_raw_complete_met$Tmax_var = solar_irradiation_by_coordinates(coords_all,
+                                                          Tmax_RO_stats, variable_name = "Tmax_var")
+data_raw_complete_met$Tmax_sum = solar_irradiation_by_coordinates(coords_all,
+                                                          Tmax_RO_stats, variable_name = "Tmax_sum")
+data_raw_complete_met$Tmax_skew = solar_irradiation_by_coordinates(coords_all,
+                                                           Tmax_RO_stats, variable_name = "Tmax_skew")
+data_raw_complete_met$Tmax_kurt = solar_irradiation_by_coordinates(coords_all,
+                                                           Tmax_RO_stats, variable_name = "Tmax_kurt")
+
+
+
+# Tmin
+data_raw_complete_met$Tmin_mean = solar_irradiation_by_coordinates(coords_all,
+                                                           Tmin_RO_stats, variable_name = "Tmin_mean")
+data_raw_complete_met$Tmin_median = solar_irradiation_by_coordinates(coords_all,
+                                                             Tmin_RO_stats, variable_name = "Tmin_median")
+data_raw_complete_met$Tmin_min = solar_irradiation_by_coordinates(coords_all,
+                                                          Tmin_RO_stats, variable_name = "Tmin_min")
+data_raw_complete_met$Tmin_max = solar_irradiation_by_coordinates(coords_all,
+                                                          Tmin_RO_stats, variable_name = "Tmin_max")
+data_raw_complete_met$Tmin_sd = solar_irradiation_by_coordinates(coords_all,
+                                                         Tmin_RO_stats, variable_name = "Tmin_sd")
+data_raw_complete_met$Tmin_var = solar_irradiation_by_coordinates(coords_all,
+                                                          Tmin_RO_stats, variable_name = "Tmin_var")
+data_raw_complete_met$Tmin_sum = solar_irradiation_by_coordinates(coords_all,
+                                                          Tmin_RO_stats, variable_name = "Tmin_sum")
+data_raw_complete_met$Tmin_skew = solar_irradiation_by_coordinates(coords_all,
+                                                           Tmin_RO_stats, variable_name = "Tmin_skew")
+data_raw_complete_met$Tmin_kurt = solar_irradiation_by_coordinates(coords_all,
+                                                           Tmin_RO_stats, variable_name = "Tmin_kurt")
+
+
+
+# precipitation
+data_raw_complete_met$prec_mean = solar_irradiation_by_coordinates(coords_all,
+                                                           prec_RO_stats, variable_name = "prec_mean")
+data_raw_complete_met$prec_median = solar_irradiation_by_coordinates(coords_all,
+                                                             prec_RO_stats, variable_name = "prec_median")
+data_raw_complete_met$prec_min = solar_irradiation_by_coordinates(coords_all,
+                                                          prec_RO_stats, variable_name = "prec_min")
+data_raw_complete_met$prec_max = solar_irradiation_by_coordinates(coords_all,
+                                                          prec_RO_stats, variable_name = "prec_max")
+data_raw_complete_met$prec_sd = solar_irradiation_by_coordinates(coords_all,
+                                                         prec_RO_stats, variable_name = "prec_sd")
+data_raw_complete_met$prec_var = solar_irradiation_by_coordinates(coords_all,
+                                                          prec_RO_stats, variable_name = "prec_var")
+data_raw_complete_met$prec_sum = solar_irradiation_by_coordinates(coords_all,
+                                                          prec_RO_stats, variable_name = "prec_sum")
+data_raw_complete_met$prec_skew = solar_irradiation_by_coordinates(coords_all,
+                                                           prec_RO_stats, variable_name = "prec_skew")
+data_raw_complete_met$prec_kurt = solar_irradiation_by_coordinates(coords_all,
+                                                           prec_RO_stats, variable_name = "prec_kurt")
+
+
+
+# RH
+data_raw_complete_met$RH_mean = solar_irradiation_by_coordinates(coords_all,
+                                                         RH_RO_stats, variable_name = "RH_mean")
+data_raw_complete_met$RH_median = solar_irradiation_by_coordinates(coords_all,
+                                                           RH_RO_stats, variable_name = "RH_median")
+data_raw_complete_met$RH_min = solar_irradiation_by_coordinates(coords_all,
+                                                        RH_RO_stats, variable_name = "RH_min")
+data_raw_complete_met$RH_max = solar_irradiation_by_coordinates(coords_all,
+                                                        RH_RO_stats, variable_name = "RH_max")
+data_raw_complete_met$RH_sd = solar_irradiation_by_coordinates(coords_all,
+                                                       RH_RO_stats, variable_name = "RH_sd")
+data_raw_complete_met$RH_var = solar_irradiation_by_coordinates(coords_all,
+                                                        RH_RO_stats, variable_name = "RH_var")
+data_raw_complete_met$RH_sum = solar_irradiation_by_coordinates(coords_all,
+                                                        RH_RO_stats, variable_name = "RH_sum")
+data_raw_complete_met$RH_skew = solar_irradiation_by_coordinates(coords_all,
+                                                         RH_RO_stats, variable_name = "RH_skew")
+data_raw_complete_met$RH_kurt = solar_irradiation_by_coordinates(coords_all,
+                                                         RH_RO_stats, variable_name = "RH_kurt")
+
+
+
+
+# WS
+data_raw_complete_met$WS_mean = solar_irradiation_by_coordinates(coords_all,
+                                                         WS_RO_stats, variable_name = "WS_mean")
+data_raw_complete_met$WS_median = solar_irradiation_by_coordinates(coords_all,
+                                                           WS_RO_stats, variable_name = "WS_median")
+data_raw_complete_met$WS_min = solar_irradiation_by_coordinates(coords_all,
+                                                        WS_RO_stats, variable_name = "WS_min")
+data_raw_complete_met$WS_max = solar_irradiation_by_coordinates(coords_all,
+                                                        WS_RO_stats, variable_name = "WS_max")
+data_raw_complete_met$WS_sd = solar_irradiation_by_coordinates(coords_all,
+                                                       WS_RO_stats, variable_name = "WS_sd")
+data_raw_complete_met$WS_var = solar_irradiation_by_coordinates(coords_all,
+                                                        WS_RO_stats, variable_name = "WS_var")
+data_raw_complete_met$WS_sum = solar_irradiation_by_coordinates(coords_all,
+                                                        WS_RO_stats, variable_name = "WS_sum")
+data_raw_complete_met$WS_skew = solar_irradiation_by_coordinates(coords_all,
+                                                         WS_RO_stats, variable_name = "WS_skew")
+data_raw_complete_met$WS_kurt = solar_irradiation_by_coordinates(coords_all,
+                                                         WS_RO_stats, variable_name = "WS_kurt")
+
+saveRDS(data_raw_complete_met, "data_raw_complete_met.rds")
+```
+
+```{r}
+# now, we will make a Monte Carlo Sensitivity Analysis
+# loading if needed
+# data_raw_complete_met = readRDS("data_raw_complete_met.rds")
+
+N_sim = 10000
+set.seed(2026)
+albedo = 0.2
+
+# calcs
+n_raw_sys = nrow(data_raw_complete_met)
+data_raw_complete_met$geocodigo_char = as.character(data_raw_complete_met$geocodigo)
+
+# sampling orientation
+sample_roof_angles = function(n_sys, n_sim, sd_deg_ES = 10, sd_deg_NS = 10) {
+  t_ES = matrix(rnorm(n_sys * n_sim, mean = 0, sd = sd_deg_ES), nrow = n_sys, ncol = n_sim)
+  t_NS = matrix(rnorm(n_sys * n_sim, mean = 0, sd = sd_deg_NS), nrow = n_sys, ncol = n_sim)
+  
+  tx = tan(t_ES * pi / 180)
+  ty = tan(t_NS * pi / 180)
+  
+  beta_phys = atan(sqrt(tx^2 + ty^2)) * 180 / pi
+  tilt_draw = ifelse(t_NS >= 0, beta_phys, -beta_phys)
+  azimuth_draw = atan2(tx, abs(ty)) * 180 / pi
+  
+  # Exact mapping to fTheta (0 = North, -90 = East, +90 = West, +-180 = South)
+  beta_solaR = beta_phys
+  alfa_solaR = atan2(tx, -ty) * 180 / pi
+  
+  list(t_ES = t_ES, t_NS = t_NS, tilt_draw = tilt_draw, 
+       azimuth_draw = azimuth_draw, beta_solaR = beta_solaR, 
+       alfa_solaR = alfa_solaR)
+}
+
+n_sys  = nrow(data_raw_complete_met)
+precom_angles = sample_roof_angles(n_sys, N_sim)
+
+# precomputing for solar sites
+precompute_locations_solaR = function(df) {
+  locs = df |>
+    distinct(geocodigo, latitude, global_horizontal, diffuse)
+  
+  BTd_year = seq(as.Date("2023-01-01"), as.Date("2023-12-31"), by = "day")
+  
+  res = lapply(seq_len(nrow(locs)), function(k) {
+    lat = locs$latitude[k]
+    GHI = locs$global_horizontal[k]
+    DHI = locs$diffuse[k]
+    fd_val  = DHI / GHI
+    
+    meteo_k = zoo2Meteo(zoo(cbind(G0 = rep(GHI, length(BTd_year)), Ta = 25), 
+                            order.by = BTd_year), lat = lat)
+    g0_k = calcG0(lat = lat, modeRad = "bd", dataRad = meteo_k, corr = "user",
+                  f = function(Kt, ...) zoo(rep(fd_val, length(Kt)), zoo::index(Kt)))
+    
+    # Hourly horizontal sum on the exact same grid as inc$G (so beta = 0 => alpha = 1)
+    ghi_total = sum(as.numeric(g0_k@G0I$G0), na.rm = TRUE)
+
+    list(g0 = g0_k, ghi_total = ghi_total)
+  })
+  
+  names(res) = as.character(locs$geocodigo)
+  res
+}
+
+precomp_loc = precompute_locations_solaR(data_raw_complete_met)
+
+
+# interquantile range outlier removal
+iqr_removal = function(raw_dataset) {
+  df_v = raw_dataset[is.finite(raw_dataset$PR), , drop = FALSE]
+  iqr_value_PR  = IQR(df_v$PR, na.rm = TRUE)
+  Q1_PR         = quantile(df_v$PR, 0.25, na.rm = TRUE)
+  Q3_PR         = quantile(df_v$PR, 0.75, na.rm = TRUE)
+  low_value_PR  = Q1_PR - 1.5 * iqr_value_PR
+  high_value_PR = Q3_PR + 1.5 * iqr_value_PR
+
+  df_v[df_v$PR >= low_value_PR & df_v$PR <= high_value_PR, , drop = FALSE]
+}
+
+# forward selection gam
+forward_select_gam = function(base_model, candidate_terms, data,
+                              min_delta_aic = 2, alpha_fdr = 0.05) {
+  canon_term = function(x) {
+    if (length(x) == 0L) return(character(0))
+    vapply(x, function(s) paste(deparse(str2lang(s)), collapse = " "), character(1), USE.NAMES = FALSE)
+  }
+
+  cand_canon = canon_term(candidate_terms)
+  current_model = base_model
+
+  repeat {
+    in_model_canon = canon_term(attr(terms(formula(current_model)), "term.labels"))
+    remaining = candidate_terms[!(cand_canon %in% in_model_canon)]
+    if (length(remaining) == 0L) break
+
+    current_aic = tryCatch(AIC(current_model), error = function(e) NA_real_)
+    if (!is.finite(current_aic)) break
+
+    n_rem = length(remaining)
+    cand_models = vector("list", n_rem)
+    cand_aic = rep(NA_real_, n_rem)
+    cand_p_raw = rep(NA_real_, n_rem)
+
+    for (j in seq_len(n_rem)) {
+      new_form = update.formula(formula(current_model), paste(". ~ . +", remaining[j]))
+
+      mod_j = tryCatch(gam(new_form, data = data), error = function(e) e)
+      if (inherits(mod_j, "error") || !isTRUE(mod_j$converged)) next
+
+      aic_j = tryCatch(AIC(mod_j), error = function(e) NA_real_)
+      aov_j = tryCatch(anova(current_model, mod_j, test = "F"), error = function(e) NULL)
+      if (!is.finite(aic_j) || is.null(aov_j)) next
+
+      p_j = aov_j[["Pr(>F)"]][2]
+      cand_models[[j]] = mod_j
+      cand_aic[j] = aic_j
+      cand_p_raw[j] = if (is.null(p_j) || is.na(p_j) || is.nan(p_j)) 1 else as.numeric(p_j)
+    }
+
+    delta_aic = current_aic - cand_aic
+    p_fdr = p.adjust(cand_p_raw, method = "BH")
+
+    eligible = !is.na(delta_aic) & !is.na(p_fdr) &
+               (delta_aic >= min_delta_aic) & (p_fdr <= alpha_fdr)
+    eligible_idx = which(eligible)
+
+    if (length(eligible_idx) == 0L) break
+
+    ord = order(-delta_aic[eligible_idx], p_fdr[eligible_idx])
+    best_idx = eligible_idx[ord[1L]]
+    current_model = cand_models[[best_idx]]
+  }
+
+  current_model
+}
+
+one_Monte_Carlo_loop = function(i, include_POAI = TRUE) {
+  tryCatch({
+    new_raw_data_set = data_raw_complete_met
+    new_raw_data_set$beta_solaR = precom_angles$beta_solaR[, i]
+    new_raw_data_set$alfa_solaR = precom_angles$alfa_solaR[, i]
+
+    new_raw_data_set$POAI_year = vapply(seq_len(n_raw_sys), function(k) {
+      loc = precomp_loc[[new_raw_data_set$geocodigo_char[k]]]
+      ang = fTheta(loc$g0, beta = new_raw_data_set$beta_solaR[k],
+                   alfa = new_raw_data_set$alfa_solaR[k], modeTrk = "fixed")
+      inc = fInclin(loc$g0, ang, iS = 2, alb = albedo)
+      sum(as.numeric(inc$G), na.rm = TRUE) / 1000
+    }, numeric(1))
+
+    new_raw_data_set$PR = new_raw_data_set$final_yield / new_raw_data_set$POAI_year
+    new_data_set_clean = iqr_removal(new_raw_data_set)
+
+    # Stage 1: Irradiation
+    base_model = gam(PR ~ 1, data = new_data_set_clean)
+    if (include_POAI) {
+      model_irrad = forward_select_gam(base_model, c("s(diffuse)", 
+                                                     "s(direct_normal)", 
+                                                     "s(global_horizontal)",
+                                                     "s(tilted_latitude)", 
+                                                     "s(POAI_year)"),
+                                       new_data_set_clean)
+    } else {
+      model_irrad = forward_select_gam(base_model,c("s(diffuse)", 
+                                                    "s(direct_normal)", 
+                                                    "s(global_horizontal)",
+                                                    "s(tilted_latitude)"),
+                                       new_data_set_clean)
+    }
+
+    # Stage 2: Technical variables
+    model_tech = forward_select_gam(model_irrad, c("MOD_MAKER", "MOD_MODEL",
+                                                   "s(MOD_POWER)", "s(MOD_QNT)",
+                                                   "INV_MAKER", "INV_MODEL",
+                                                   "s(INV_POWER)", "INV_QNT",
+                                                   "CITY_IBGE", "s(ISF)", "s(kWp)",
+                                                   "monofacial", "p_type",
+                                                   "s(TC_Isc, k = 6)", 
+                                                   "s(TC_Voc, k = 9)", 
+                                                   "s(TC_Pmax, k = 4)",
+                                                   "s(module_efficiency)",
+                                                   "s(inv_max_efficiency)",
+                                                   "s(inv_Euro_efficiency)",
+                                                   "s(DC_inputs_over_MPPTs, k = 5)",
+                                                   "s(total_number_of_MPPTs, k = 5)",
+                                                   "s(total_number_of_DC_inputs)"),
+                                    new_data_set_clean)
+
+    # Stage 3–7: Meteorological variables
+    model_Tmax = forward_select_gam(model_tech, c("s(Tmax_mean)", "s(Tmax_median)",
+                                                  "s(Tmax_min)", "s(Tmax_max)",
+                                                  "s(Tmax_sd)", "s(Tmax_var)",
+                                                  "s(Tmax_sum)", "s(Tmax_skew)",
+                                                  "s(Tmax_kurt)"), new_data_set_clean)
+    
+    model_Tmin = forward_select_gam(model_Tmax, c("s(Tmin_mean)", "s(Tmin_median)",
+                                                  "s(Tmin_min)", "s(Tmin_max)",
+                                                  "s(Tmin_sd)", "s(Tmin_var)",
+                                                  "s(Tmin_sum)", "s(Tmin_skew)",
+                                                  "s(Tmin_kurt)"), new_data_set_clean)
+    
+    model_prec = forward_select_gam(model_Tmin, c("s(prec_mean)", "s(prec_median)",
+                                                  "s(prec_max)", "s(prec_sd)",
+                                                  "s(prec_var)", "s(prec_sum)",
+                                                  "s(prec_skew)", "s(prec_kurt)"),
+                                    new_data_set_clean)
+    
+    model_RH = forward_select_gam(model_prec, c("s(RH_mean)", "s(RH_median)",
+                                                "s(RH_min)", "s(RH_max)",
+                                                "s(RH_sd)", "s(RH_var)", "s(RH_sum)",
+                                                "s(RH_skew)", "s(RH_kurt)"),
+                                  new_data_set_clean)
+    
+    model_WS = forward_select_gam(model_RH, c("s(WS_mean)", "s(WS_median)", "s(WS_min)",
+                                              "s(WS_max)", "s(WS_sd)", "s(WS_var)",
+                                              "s(WS_sum)", "s(WS_skew)", "s(WS_kurt)"),
+                                  new_data_set_clean)
+
+    # Return lightweight plain objects
+    selected_terms = attr(terms(formula(model_WS)), "term.labels")
+    sorted_terms = sort(selected_terms)
+    canon_form = if (length(sorted_terms) == 0L) "PR ~ 1" else paste("PR ~", paste(sorted_terms, collapse = " + "))
+    s_ws = tryCatch(summary(model_WS), error = function(e) NULL)
+
+    list(mc_iter = i, status = "ok", error_msg = NA_character_, 
+         n_clean = nrow(new_data_set_clean), 
+         formula_str = deparse1(formula(model_WS)), canonical_formula = canon_form,
+         terms = selected_terms,
+         aic = tryCatch(AIC(model_WS), error = function(e) NA_real_),
+         adj_r2 = if (!is.null(s_ws)) s_ws$r.sq else NA_real_,
+         dev_expl = if (!is.null(s_ws)) s_ws$dev.expl else NA_real_)
+  }, error = function(e) {
+    list(mc_iter = i, status = "error", error_msg = conditionMessage(e),
+         n_clean = NA_integer_, formula_str = NA_character_,
+         canonical_formula = NA_character_, terms = character(0),
+         aic = NA_real_, adj_r2 = NA_real_, dev_expl = NA_real_)
+  })
+}
+```
+
+
+
+
+```{r}
+# running MC
+run_mc_scenario = function(include_POAI = TRUE, N_sim = 10000L, chunk_size = 500L,
+                           n_cores = 16L, out_dir = "mc_chunks", results_dir = ".",
+                           seed = 43165L) {
+  dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+  dir.create(results_dir, showWarnings = FALSE, recursive = TRUE)
+
+  # Distinct, non-overlapping file prefixes inside the same folders
+  suffix = if (include_POAI) "" else "_no_poai"
+  chunk_prefix = paste0("mc_chunk", suffix)
+  result_file = file.path(results_dir, sprintf("mc_results%s_%d.rds", suffix, N_sim))
+  label = if (include_POAI) "WITH POAI_year" else "WITHOUT POAI_year"
+
+  # 1. If the final combined RDS already exists, load it directly (no recomputation)
+  if (file.exists(result_file)) {
+    cat(sprintf("[%s] Found '%s' — loading from disk without recomputing.\n", label, result_file))
+    return(readRDS(result_file))
+  }
+
+  # 2. Run missing chunks in parallel
+  set.seed(seed)
+  chunks = split(seq_len(N_sim), ceiling(seq_len(N_sim) / chunk_size))
+  t_start = Sys.time()
+  done_runs = 0L
+
+  for (b in seq_along(chunks)) {
+    chunk_file = file.path(out_dir, sprintf("%s_%03d.rds", chunk_prefix, b))
+    idx = chunks[[b]]
+
+    if (file.exists(chunk_file)) {
+      cat(sprintf("[%s | Chunk %02d/%02d] Already exists, skipping.\n", label, b, length(chunks)))
+      next
+    }
+
+    t_b = Sys.time()
+    res_b = mclapply(idx, one_Monte_Carlo_loop, include_POAI = include_POAI,
+                     mc.cores = n_cores, mc.preschedule = FALSE)
+    saveRDS(res_b, chunk_file)
+
+    done_runs = done_runs + length(idx)
+    elapsed_all = as.numeric(difftime(Sys.time(), t_start, units = "mins"))
+    elapsed_b = as.numeric(difftime(Sys.time(), t_b, units = "mins"))
+    n_err_b = sum(vapply(res_b, function(x) x$status != "ok", logical(1)))
+    rem_runs = N_sim - max(idx)
+    eta_min = if (done_runs > 0L) (elapsed_all / done_runs) * rem_runs else NA_real_
+
+    cat(sprintf("[%s | Chunk %02d/%02d] %d runs in %.2f min | Errors: %d | Elapsed: %.1f min | ETA: %.1f min\n",
+      label, b, length(chunks), length(idx), elapsed_b, n_err_b, elapsed_all, eta_min))
+  }
+
+  # 3. Combine ONLY chunks belonging to this scenario (digit-anchored regex avoids collisions)
+  chunk_pattern = paste0("^", chunk_prefix, "_[0-9]+\\.rds$")
+  chunk_files = sort(list.files(out_dir, pattern = chunk_pattern, full.names = TRUE))
+  stopifnot(length(chunk_files) == length(chunks))
+
+  mc_all = unlist(lapply(chunk_files, readRDS), recursive = FALSE)
+  saveRDS(mc_all, result_file)
+  cat(sprintf("[%s] Saved combined results to '%s'.\n", label, result_file))
+
+  mc_all
+}
+
+
+# summarize results
+summarize_mc_results = function(mc_all, label = "", top_n = 15L) {
+  mc_ok = Filter(function(x) x$status == "ok", mc_all)
+  n_ok = length(mc_ok)
+
+  cat(sprintf("\n==================== SUMMARY: %s ====================\n", label))
+  cat(sprintf("Completed: %d / %d (%.2f%%)\n", n_ok, length(mc_all), 100 * n_ok / length(mc_all)))
+
+  # Inclusion frequency (%) for every individual predictor
+  all_terms = unlist(lapply(mc_ok, `[[`, "terms"))
+  term_freq = if (length(all_terms) > 0L) {
+    sort(100 * table(all_terms) / n_ok, decreasing = TRUE)
+  } else {
+    numeric(0)
+  }
+  cat("\nPredictor inclusion frequency (%):\n")
+  if (length(term_freq) > 0L) print(round(term_freq, 2)) else cat("  (none selected)\n")
+
+  # Top most frequent final models (order-invariant)
+  forms = vapply(mc_ok, `[[`, character(1), "canonical_formula")
+  form_freq = sort(100 * table(forms) / n_ok, decreasing = TRUE)
+  cat(sprintf("\nTop %d final models (%%):\n", min(top_n, length(form_freq))))
+  print(round(head(form_freq, top_n), 2))
+
+  # Distribution of model fit (Adjusted R^2 and Deviance Explained)
+  adj_r2_vec = vapply(mc_ok, `[[`, numeric(1), "adj_r2")
+  dev_expl_vec = vapply(mc_ok, `[[`, numeric(1), "dev_expl")
+  cat(sprintf("\nAdj R^2:        mean = %.3f, median = %.3f, 95%% CI = [%.3f, %.3f]\n",
+              mean(adj_r2_vec, na.rm = TRUE), median(adj_r2_vec, na.rm = TRUE),
+              quantile(adj_r2_vec, 0.025, na.rm = TRUE), quantile(adj_r2_vec, 0.975, na.rm = TRUE)))
+  cat(sprintf("Dev. Explained: mean = %.1f%%, median = %.1f%%, 95%% CI = [%.1f%%, %.1f%%]\n",
+              100 * mean(dev_expl_vec, na.rm = TRUE), 100 * median(dev_expl_vec, na.rm = TRUE),
+              100 * quantile(dev_expl_vec, 0.025, na.rm = TRUE), 100 * quantile(dev_expl_vec, 0.975, na.rm = TRUE)))
+
+  invisible(list(n_ok = n_ok, pct_null = 100 * mean(forms == "PR ~ 1"),
+                 term_freq = term_freq, form_freq = form_freq, 
+                 adj_r2_vec = adj_r2_vec, dev_expl_vec = dev_expl_vec))
+}
+
+# ==============================================================================
+# RUN BOTH SCENARIOS (POAI = LOADS EXISTING; NO POAI = COMPUTES & SAVES)
+# ==============================================================================
+mc_with_poai = run_mc_scenario(include_POAI = TRUE,  N_sim = N_sim, chunk_size = 500L, n_cores = 16L)
+mc_no_poai   = run_mc_scenario(include_POAI = FALSE, N_sim = N_sim, chunk_size = 500L, n_cores = 16L)
+
+sum_with_poai = summarize_mc_results(mc_with_poai, label = "WITH POAI_year")
+sum_no_poai = summarize_mc_results(mc_no_poai,   label = "WITHOUT POAI_year")
+
+# Side-by-side comparison table
+comparison = data.frame(scenario = c("With POAI_year", "Without POAI_year"),
+                        pct_null_model = round(c(sum_with_poai$pct_null,
+                                                 sum_no_poai$pct_null), 2),
+                        mean_adj_r2 = round(c(mean(sum_with_poai$adj_r2_vec, 
+                                                   na.rm = TRUE),
+                                              mean(sum_no_poai$adj_r2_vec, 
+                                                   na.rm = TRUE)), 3),
+                        p95_adj_r2 = round(c(quantile(sum_with_poai$adj_r2_vec, 
+                                                      0.95, na.rm = TRUE),
+                                             quantile(sum_no_poai$adj_r2_vec, 
+                                                      0.95, na.rm = TRUE)), 3),
+                        mean_dev_expl_pct = round(100 *
+                                                    c(mean(sum_with_poai$dev_expl_vec,
+                                                           na.rm = TRUE),
+                                                      mean(sum_no_poai$dev_expl_vec,
+                                                           na.rm = TRUE)), 2),
+                        p95_dev_expl_pct  = round(100 *
+                                                  c(quantile(sum_with_poai$dev_expl_vec,
+                                                             0.95, na.rm = TRUE),
+                                                    quantile(sum_no_poai$dev_expl_vec,
+                                                             0.95, na.rm = TRUE)), 2))
+print(comparison)
+```
+
+```{r}
+library(dplyr)
+library(tidyr)
+
+mc_with_poai = readRDS("mc_results_10000.rds")
+mc_no_poai   = readRDS("mc_results_no_poai_10000.rds")
+
+extract_runs = function(mc_list, scenario_label) {
+  mc_ok = Filter(function(x) identical(x$status, "ok"), mc_list)
+  tibble::tibble(
+    scenario          = scenario_label,
+    mc_iter           = vapply(mc_ok, `[[`, integer(1), "mc_iter"),
+    n_clean           = vapply(mc_ok, `[[`, integer(1), "n_clean"),
+    canonical_formula = vapply(mc_ok, `[[`, character(1), "canonical_formula"),
+    n_terms           = vapply(mc_ok, function(x) length(x$terms), integer(1)),
+    aic               = vapply(mc_ok, `[[`, numeric(1), "aic"),
+    adj_r2            = vapply(mc_ok, `[[`, numeric(1), "adj_r2"),
+    dev_expl_pct      = 100 * vapply(mc_ok, `[[`, numeric(1), "dev_expl"),
+    is_null           = canonical_formula == "PR ~ 1"
+  )
+}
+
+runs_all = bind_rows(
+  extract_runs(mc_with_poai, "With POAI (Coupled)"),
+  extract_runs(mc_no_poai,   "Without POAI (Exogenous)")
+)
+
+# Full stats helper (min, Q25, median, mean, Q75, p95, p97.5, max)
+summarize_metric = function(df, col) {
+  df |>
+    summarise(
+      n      = n(),
+      min    = min(.data[[col]], na.rm = TRUE),
+      q25    = quantile(.data[[col]], 0.25, na.rm = TRUE),
+      median = median(.data[[col]], na.rm = TRUE),
+      mean   = mean(.data[[col]], na.rm = TRUE),
+      q75    = quantile(.data[[col]], 0.75, na.rm = TRUE),
+      p95    = quantile(.data[[col]], 0.95, na.rm = TRUE),
+      p97.5  = quantile(.data[[col]], 0.975, na.rm = TRUE),
+      max    = max(.data[[col]], na.rm = TRUE),
+      .groups = "drop"
+    )
+}
+
+cat("--- ALL 10,000 REALIZATIONS: Adjusted R^2 ---\n")
+print(runs_all |> group_by(scenario) |> summarize_metric("adj_r2"))
+
+cat("\n--- ALL 10,000 REALIZATIONS: Deviance Explained (%) ---\n")
+print(runs_all |> group_by(scenario) |> summarize_metric("dev_expl_pct"))
+
+cat("\n--- NON-NULL MODELS ONLY: Adjusted R^2 ---\n")
+print(runs_all |> dplyr::filter(!is_null) |> group_by(scenario) |> summarize_metric("adj_r2"))
+
+cat("\n--- NON-NULL MODELS ONLY: Deviance Explained (%) ---\n")
+print(runs_all |> dplyr::filter(!is_null) |> group_by(scenario) |> summarize_metric("dev_expl_pct"))
+
+cat("\n--- SAMPLE SIZE AFTER IQR REMOVAL (n_clean) ---\n")
+print(runs_all |> group_by(scenario) |> summarize_metric("n_clean"))
+```
+
+
+
+```{r}
+# Cleaning display names
+pretty_names = c(
+  POAI_year                 = "POAI",
+  global_horizontal         = "GHI",
+  tilted_latitude           = "Tilted Irrad.",
+  direct_normal             = "DNI",
+  diffuse                   = "DHI",
+  TC_Isc                    = "TC Isc",
+  TC_Voc                    = "TC Voc",
+  TC_Pmax                   = "TC Pmax",
+  MOD_MODEL                 = "Module Model",
+  MOD_MAKER                 = "Module Maker",
+  INV_MAKER                 = "Inv. Maker",
+  INV_QNT                   = "Inv. Qty",
+  WS_skew                   = "WS Skew",
+  WS_sd                     = "WS SD",
+  WS_kurt                   = "WS Kurt.",
+  WS_var                    = "WS Var.",
+  WS_sum                    = "WS Sum",
+  Tmax_min                  = "Tmax Min",
+  Tmin_min                  = "Tmin Min",
+  Tmin_median               = "Tmin Med.",
+  prec_sum                  = "Prec. Sum",
+  prec_sd                   = "Prec. SD"
+)
+
+
+
+plot_mc_barplot = function(mc_list, filename, top_n = 10, use_pretty_names = TRUE) {
+  mc_ok = Filter(function(x) identical(x$status, "ok"), mc_list)
+  raw_terms = unlist(lapply(mc_ok, `[[`, "terms"))
+
+  # Strip s(...) and ", k = ..."
+  clean_terms = gsub("^s\\(([^,\\)]+).*\\)$", "\\1", trimws(raw_terms))
+
+  if (use_pretty_names) {
+    clean_terms = ifelse(clean_terms %in% names(pretty_names),
+                         unname(pretty_names[clean_terms]), clean_terms)
+  }
+
+  freq_pct = sort(100 * table(clean_terms) / length(mc_ok), decreasing = TRUE)
+  freq_pct = freq_pct[seq_len(min(top_n, length(freq_pct)))]
+
+  png(filename = filename, width = 548, height = 545, units = "px")
+  par(mar = c(8, 4.5, 2.1, 0))
+  barplot(freq_pct, ylab = "Selection Frequency (%)", xlab = NA, cex.axis = 1.3,
+          cex.lab = 1.3, cex = 1.3, horiz = FALSE, las = 2, col = "lightblue")
+  dev.off()
+
+  invisible(freq_pct)
+}
+
+# Load saved MC results (if not already in memory)
+mc_with_poai = readRDS("mc_results_10000.rds")
+mc_no_poai   = readRDS("mc_results_no_poai_10000.rds")
+
+# Generate matching plots (change top_n = 5, 10, etc.)
+plot_mc_barplot(mc_with_poai, "plots/mc_freq_with_poai.png", top_n = 10)
+plot_mc_barplot(mc_no_poai,   "plots/mc_freq_no_poai.png",   top_n = 10)
+
+
+```
